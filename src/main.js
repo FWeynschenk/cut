@@ -8,13 +8,14 @@ import { W } from './autumn.js';
 import { N } from './winter.js';
 import { G } from './summer.js';
 import { Z } from './dawn.js';
+import { record, setNight, collection } from './house.js';
 import * as snd from './sound.js';
 
 const $ = i => document.getElementById(i), stage = $('stage'), canvas = $('game');
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* storage is off: settings last for this visit */ } } };
 const keys = {}; let mouse = null, pad = { aim: false }, paused = false, scale = 1;
 paint('lily'); paint('poppy'); paint('web'); paint('owl'); use('web'); const ok = init(canvas); if (ok) { use('lily'); show(); } if (!ok) $('hint').textContent = 'Cut needs a browser with WebGL 2.';
-light.onLit = () => snd.play('pane'); title(); setTimeout(snd.prepare, 50);
+light.onLit = () => { if (!view.flat) snd.play('pane'); }; S.night = record.night; title(); setTimeout(snd.prepare, 50);
 S.calm = store.get('cutCalm') === '1'; let muted = store.get('cutMute') === '1'; snd.mute(muted);
 
 // ---- mouse and touch ----
@@ -40,18 +41,22 @@ export function input() { const p = readPad(), k = [(keys.r ? 1 : 0) - (keys.l ?
 
 // ---- menu ----
 const setMute = v => { muted = v; store.set('cutMute', v ? '1' : '0'); snd.mute(v); $('m-sound').textContent = v ? 'Sound off' : 'Sound on'; };
-export function pause(v) { if (S.mode === 'title' && v && !S.finished && !paused && S.letters.length === 0) return; paused = v; $('menu').hidden = !v; stage.classList.toggle('paused', v); snd.hold(v); if (v) { inventory(); mouse = null; S.aim = null; $('m-go').focus({ preventScroll: true }); } }
+export function pause(v) { if (S.mode === 'title' && v && !S.finished && !paused && S.letters.length === 0) return; paused = v; $('menu').hidden = !v; stage.classList.toggle('paused', v); snd.hold(v); if (v) { inventory(); nights(); mouse = null; S.aim = null; $('m-go').focus({ preventScroll: true }); } }
 setMute(muted); const calm = () => $('m-calm').textContent = S.calm ? 'Screen shake low' : 'Screen shake full'; calm();
 $('m-go').onclick = () => pause(false); $('m-sound').onclick = () => setMute(!muted); $('m-calm').onclick = () => { S.calm = !S.calm; store.set('cutCalm', S.calm ? '1' : '0'); calm(); };
-$('m-again').onclick = () => { pause(false); S.finished = false; S.home = undefined; S.bits = []; S.sparks = []; title(); };
-[['m-summer', 'poppy'], ['m-autumn', 'web'], ['m-winter', 'owl'], ['m-dawn', 'dawn']].forEach(([id, n]) => { $(id).onclick = () => { snd.start(); pause(false); S.home = undefined; S.bits = []; S.sparks = []; startAt(n); }; });
+$('m-again').onclick = () => { pause(false); S.finished = false; S.got = []; title(); S.night = record.night; };
+[['m-summer', 'poppy'], ['m-autumn', 'web'], ['m-winter', 'owl'], ['m-dawn', 'dawn']].forEach(([id, n]) => { $(id).onclick = () => { snd.start(); pause(false); S.finished = false; startAt(n); }; });
 $('m-full').onclick = async () => { try { document.fullscreenElement ? await document.exitFullscreen() : await stage.requestFullscreen(); } catch { $('m-full').hidden = true; } }; if (!stage.requestFullscreen) $('m-full').hidden = true;
 $('pause').onclick = () => pause(true);
 
+// Every night you have won opens the next one.
+function nights() { const box = $('m-night'), n = Math.min(9, record.nights + 1); box.hidden = n < 2; box.replaceChildren(Object.assign(document.createElement('span'), { textContent: 'Night' }), ...[...Array(n)].map((_, i) => { const b = document.createElement('button'); b.textContent = i + 1; b.setAttribute('aria-pressed', S.night === i + 1); b.onclick = () => { setNight(i + 1); pause(false); S.finished = false; S.got = []; title(); S.night = i + 1; }; return b; })); }
+
 // ---- words ----
 const lostLine = L => { const k = L.boss - 1, cuts = L.boss === 1 ? 'one cut' : L.boss + ' cuts'; return !L.boss ? `${L.season ? L.season + ', wave' : 'Wave'} ${L.wave} of ${L.of}, ${Math.round(L.lit * 100)}% of the lamp lit` : { dawn: k ? `The Snuffer got you, with ${k === 1 ? 'one finger' : k + ' fingers'} left` : 'The Snuffer got you, with only the bell left', poppy: `The mantis got you, with ${cuts} to go`, owl: `The owl got you, with ${cuts} to go`, web: `The spider got you, with ${k || 'no'} legs left`, lily: k ? `The carp got you, with ${L.boss} pieces left` : 'The carp got you, with only its head left' }[L.name]; };
+const found = () => S.got.length ? `New glass: ${S.got.map(k => GLASS[k].name).join(', ').replace(/, ([^,]*)$/, ' and $1')}\n` : '';
 let shown = ''; const touch = matchMedia('(pointer: coarse)').matches;
-function words() { let s = S.say?.s || ''; if (S.mode === 'title') s = S.lost ? `${lostLine(S.lost)}\nCut the word to go again` : S.finished ? `${Math.floor(S.time / 60)}:${String(Math.floor(S.time % 60)).padStart(2, '0')} · longest chain ${S.best} · hit ${S.hits === 1 ? 'once' : S.hits + ' times'}\n${S.nest ? 'You are back in the picture, and the lamp is whole' : S.dawn ? 'Fly back into your place in the picture, or stay loose' : ''}\n${S.night < 9 ? `Cut the word for night ${S.night + 1}. It is faster and fuller` : 'Cut the word to play again'}` : touch ? 'Drag to aim through the word, let go' : 'Hold the mouse button, aim through the word, let go'; else if (S.mode === 'play' && !S.lamp && S.wave === 0 && S.time < 9 && S.time > 3.6 && !touch) s = 'Fly with W A S D'; if (s !== shown) { shown = s; const h = $('hint'); h.classList.remove('on'); if (s) setTimeout(() => { if (shown === s) { h.textContent = s; h.classList.add('on'); } }, h.textContent ? 260 : 0); } }
+function words() { let s = S.say?.s || ''; if (S.mode === 'title') s = S.lost ? `${lostLine(S.lost)}\n${found()}Cut the word to go again` : S.finished ? `${Math.floor(S.time / 60)}:${String(Math.floor(S.time % 60)).padStart(2, '0')} · longest chain ${S.best} · hit ${S.hits === 1 ? 'once' : S.hits + ' times'}\n${S.nest ? 'You are back in the picture, and the lamp is whole' : S.dawn ? 'Fly back into your place in the picture, or stay loose' : ''}\nCut the word to go outside` : S.sky ? `The night is over\n${found()}${S.night > 1 ? `Cut the word for night ${S.night}. It is faster and fuller` : 'Cut the word to go again'}` : S.night > 1 ? `Night ${S.night}\nCut the word to begin` : touch ? 'Drag to aim through the word, let go' : 'Hold the mouse button, aim through the word, let go'; else if (S.mode === 'play' && !S.lamp && S.wave === 0 && S.time < 9 && S.time > 3.6 && !touch) s = 'Fly with W A S D'; if (s !== shown) { shown = s; const h = $('hint'); h.classList.remove('on'); if (s) setTimeout(() => { if (shown === s) { h.textContent = s; h.classList.toggle('home', view.flat === 2); h.classList.add('on'); } }, h.textContent ? 260 : 0); } }
 
 // The three pieces on offer, each with its words under it.
 const tags = [...$('offers').children]; let tagged = '';
@@ -65,7 +70,11 @@ const css = k => `rgb(${GLASS[k].light.map(v => Math.round((v * .75 + .25) * 255
 function inventory() {
   const H = S.H, out = []; for (const i of ORDER) { const g = H.glass[i]; if (!g) continue; const li = document.createElement('li'), b = document.createElement('b'); b.textContent = GLASS[g.k].name; b.style.color = css(g.k); li.append(b, ` ${GLASS[g.k].say[g.lv - 1]}${H.whole[i] ? '' : '. Broken now'}`); out.push(li); }
   if (H.lead) { const li = document.createElement('li'), b = document.createElement('b'); b.textContent = 'Lead'; b.style.color = css('lead'); li.append(b, ` ${GLASS.lead.say[H.lead > 1 ? 1 : 0]}`); out.push(li); }
-  for (const [a, b, s] of PAIRS) if (H.glass.some(g => g?.k === a) && H.glass.some(g => g?.k === b)) { const li = document.createElement('li'), n = document.createElement('b'); n.textContent = `${GLASS[a].name} and ${GLASS[b].name}`; li.append(n, ` ${s[0].toUpperCase()}${s.slice(1)}`); out.push(li); } $('mine').replaceChildren(...out); $('mine').hidden = !out.length;
+  for (const [a, b, s] of PAIRS) if (H.glass.some(g => g?.k === a) && H.glass.some(g => g?.k === b)) { const li = document.createElement('li'), n = document.createElement('b'); n.textContent = `${GLASS[a].name} and ${GLASS[b].name}`; li.append(n, ` ${s[0].toUpperCase()}${s.slice(1)}`); out.push(li); } if (S.mode === 'title') {
+    const { have, miss } = collection(), li = document.createElement('li'), b = document.createElement('b'), p = document.createElement('span'); b.textContent = `${have.length} kinds of glass`; have.forEach((k, i) => { const x = document.createElement('span'); x.textContent = GLASS[k].name; x.style.color = css(k); p.append(i ? ', ' : '', x); }); li.append(b, p); out.push(li);
+    if (miss.length) { const l2 = document.createElement('li'), c = document.createElement('b'); c.textContent = `${miss.length} still hidden`; l2.append(c, `Relight ${miss.join(', ').replace(/, ([^,]*)$/, ' and $1')} to find ${miss.length > 1 ? 'them' : 'it'}`); out.push(l2); }
+  }
+  $('mine').replaceChildren(...out); $('mine').hidden = !out.length;
 }
 
 // ---- loop ----
@@ -73,4 +82,4 @@ const size = () => { const w = Math.round(cl(canvas.clientWidth * Math.min(2, de
 let last = 0, avg = 14, calmT = 0;
 function frame(t) { if (window.__manual) return; requestAnimationFrame(frame); const raw = t - last; last = t; if (raw < 120) avg += (raw - avg) * .04; calmT += raw; if (avg > 21 && scale > .5 && calmT > 900) { scale = Math.max(.5, scale - .12); calmT = 0; avg = 15; size(); } if (paused) readPad(); else input(); if (paused) return; step(Math.min(.033, raw / 1000)); offers(); draw(); words(); }
 if (ok) requestAnimationFrame(frame);
-if (window.__manual) window.cut = { S, step, draw, slash, input, words, offers, pause, title, startWave, light, view, project, fx, stats, snd, use, show, startAt, W, N, G, Z };
+if (window.__manual) window.cut = { S, step, draw, slash, input, words, offers, pause, title, startWave, light, view, project, fx, stats, snd, use, show, startAt, record, W, N, G, Z };

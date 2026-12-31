@@ -25,6 +25,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 #hint{position:absolute;left:0;right:0;bottom:7.2%;margin:0;padding:0 16px;text-align:center;white-space:pre-line;font-size:clamp(17px,2.3cqw,40px);line-height:1.35;pointer-events:none;opacity:0;transition:opacity .25s;text-shadow:0 1px 4px #05060b}
 #hint::before{content:"";position:absolute;z-index:-1;inset:-.9em 18%;background:radial-gradient(closest-side,#05060be6 30%,#05060b00)}
 #hint.on{opacity:1}
+#hint.home{right:49%;left:0;bottom:5%;font-size:clamp(16px,2.05cqw,36px)}#hint.home::before{inset:-.9em 4%}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 button:focus-visible{outline:2px solid #ffc840;outline-offset:3px}
 #pause{position:absolute;top:0;right:0;width:56px;height:56px;opacity:.55}#pause:hover{opacity:1}
@@ -36,9 +37,9 @@ button:focus-visible{outline:2px solid #ffc840;outline-offset:3px}
 #menu[hidden]{display:none}
 #menu button{font-size:clamp(20px,2.7cqw,44px);padding:.18em 0;min-height:44px;text-align:left;opacity:.8}#menu button:hover,#menu button:focus-visible{opacity:1;color:#ffc840}
 #menu p{margin:.9em 0 0;font-size:clamp(15px,1.6cqw,26px);max-width:27em;opacity:.8}
-#menu .go{display:flex;flex-wrap:wrap;gap:0 .9em;align-items:center;font-size:clamp(20px,2.7cqw,44px)}#menu .go span{opacity:.8}
-@media (max-width:700px){#menu .go{font-size:18px}#menu p{display:none}#menu button{font-size:18px;min-height:34px;padding:0}}
+#menu .go{display:flex;flex-wrap:wrap;gap:0 .9em;align-items:center;font-size:clamp(20px,2.7cqw,44px)}#menu .go span{opacity:.8}#menu .go[hidden]{display:none}#menu .go button[aria-pressed=true]{color:#ffc840;opacity:1}#menu #m-night{gap:0 .15em}#menu #m-night span{margin-right:.5em}#m-night button{min-width:1.1em}
+@media (max-width:700px),(max-height:520px){#menu .go,#menu button{font-size:18px}#menu p{display:none}#menu button{min-height:32px;padding:0}#mine{font-size:12px}}
 </style></head><body>
 <div id="stage"><canvas id="game" tabindex="-1" aria-label="Cut, an action game on a glass lamp"></canvas><p id="hint" aria-live="polite"></p><div id="offers"><div hidden></div><div hidden></div><div hidden></div></div><button id="pause" aria-label="Pause"></button>
-<div id="menu" hidden><ul id="mine" hidden></ul><button id="m-go">Continue</button><button id="m-again">Start again</button><div class="go"><span>Go to</span><button id="m-summer">Summer</button><button id="m-autumn">Autumn</button><button id="m-winter">Winter</button><button id="m-dawn">Dawn</button></div><button id="m-sound">Sound on</button><button id="m-calm">Screen shake full</button><button id="m-full">Full screen</button><p>Hold the mouse button to aim, let go to cut. W A S D to fly. With a gamepad: the left stick flies, hold A or the right trigger to aim. The lit segments of your tail are the cuts you have left, your wings are your lives. Coloured wings carry a power, and lose it when they break.</p></div></div>
+<div id="menu" hidden><ul id="mine" hidden></ul><button id="m-go">Continue</button><button id="m-again">Start again</button><div class="go"><span>Go to</span><button id="m-summer">Summer</button><button id="m-autumn">Autumn</button><button id="m-winter">Winter</button><button id="m-dawn">Dawn</button></div><div class="go" id="m-night" hidden></div><button id="m-sound">Sound on</button><button id="m-calm">Screen shake full</button><button id="m-full">Full screen</button><p>Hold the mouse button to aim, let go to cut. W A S D to fly. With a gamepad: the left stick flies, hold A or the right trigger to aim. The lit segments of your tail are the cuts you have left, your wings are your lives. Coloured wings carry a power, and lose it when they break.</p></div></div>
 <script type="module" src="src/main.js"></script></body></html>

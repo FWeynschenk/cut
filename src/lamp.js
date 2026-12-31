@@ -17,7 +17,7 @@ export function project(x, y, lift = 0) {
 }
 export function unproject(u, v) {
   u = (u - .5 - view.sx) / view.zoom + view.cx; v = (v - .5 - view.sy) / view.zoom + view.cy;
-  if (view.flat) return [view.cam + (u - .5) / FLAT * 16 / 9, (v - .02) / FLAT];
+  if (view.flat) return [view.cam + ((u - .5) / view.zoom + view.cx - .5) / FLAT * 16 / 9, ((v - .5) / view.zoom + view.cy - .02) / FLAT];
   const th = Math.asin(cl((u - .5) / wid(v), -.985, .985));
   return [view.cam + th * RAD, (v - Y0 - KE * Math.cos(th)) / SC];
 }

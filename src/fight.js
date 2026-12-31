@@ -4,6 +4,7 @@ import { PW, TOP, BOTTOM, view, wrapD, light, project, use } from './lamp.js';
 import { fx, show, begin, drawPanes, contour, band as ribbon, line, streak, dot, lampAt, shadeAt, render } from './gfx.js';
 import { GLASS, ORDER, level, offer, gift } from './glass.js';
 import { DOOR, ABOUT, open, close, hit, split, hallStep, drawHall } from './hall.js';
+import { record, relit, setNight, arrive as atHouse, goIn, houseStep, houseCamera, drawHouse } from './house.js';
 import { figure, koiPart, koiWidth, word, HERO_TAIL } from './bugs.js';
 import { play, band, setSlow, tune } from './sound.js';
 import { W, clearWeb, forget, dress, strip, cutWeb, shardWeb, spiderStep, dropperStep, webStep, drawWeb, arrive } from './autumn.js';
@@ -13,8 +14,8 @@ import { Z, clearDawn, forgetDawn, arriveHome, cutHand, dawnStep, shadeDawn, dra
 
 export const REACH = 440, BREATH = 3, reach = () => S.mode === 'doors' ? 900 : S.mode === 'choose' ? 600 : REACH;
 // How far you can cut that way: wind helps or hinders.
-export const reachTo = (dx, dy) => reach() * (field() ? windReach(dx, dy) : 1);
-export const S = { mode: 'title', wave: 0, foes: [], shots: [], bits: [], marks: [], sparks: [], letters: [], koi: null, H: null, t: 0, slow: 1, stop: 0, chain: 0, chainT: 0, best: 0, hits: 0, time: 0, say: null, aim: null, move: [0, 0], deaths: 0, over: 0, big: 0, night: 1, frags: [], lines: [], ghosts: [], offers: [], still: 0, lost: null, finished: false, lamp: 0, dark: 0, stage: 0, route: ['lily'], hard: 0, into: null };
+export const reachTo = (dx, dy) => reach() * (field() ? windReach(dx, dy) : 1) * (S.H.dim && !view.flat && S.mode !== 'choose' ? 1 + .5 * has('turquoise') : 1);
+export const S = { mode: 'title', wave: 0, foes: [], shots: [], bits: [], marks: [], sparks: [], letters: [], koi: null, H: null, t: 0, slow: 1, stop: 0, chain: 0, chainT: 0, best: 0, hits: 0, time: 0, say: null, aim: null, move: [0, 0], deaths: 0, over: 0, big: 0, night: 1, frags: [], lines: [], ghosts: [], offers: [], still: 0, lost: null, finished: false, lamp: 0, dark: 0, stage: 0, route: ['lily'], hard: 0, into: null, ties: [], sky: 0, got: [], fresh: [], skip: 0, won: null };
 const has = k => level(S.H, k);
 // Each night is faster and fuller than the last, and so is each lamp in it, whichever it is.
 const STAGE = [0, .16, .28, .40, .38];
@@ -66,7 +67,7 @@ export const say = (s, d = 3.2) => S.say = { s, t: d };
 
 const evening = () => { S.stage = 0; S.route = ['lily']; S.hard = 0; S.into = null; close(); };
 const newHero = (x, y) => ({ k: 'hero', x, y, vx: 0, vy: 0, a: 0, s: 1, wings: [1, 1, 1, 1], whole: [1, 1, 1, 1], glass: [null, null, null, null], life: 4, breath: BREATH, inv: 0, dash: null, aimK: 0, aimT: 0, tail: [...Array(HERO_TAIL + 1)].map((_, i) => [x - 20 - i * 12, y]), glow: 1 });
-export function title(keep) { if (S.lamp) setLamp(0); S.dawn = 0; clearDawn(); forgetDawn(); evening(); S.dark = 0; forget(); forgetSnow(); forgetField(); Object.assign(S, { mode: 'title', wave: 0, foes: [], shots: [], koi: null, aim: null, chain: 0, best: 0, hits: 0, time: 0, deaths: 0, over: 0, stop: 0, frags: [], lines: [], ghosts: [], offers: [], still: 0, lost: null }); told = {}; queue = []; wait = []; if (!keep) { S.H = newHero(675 - 440, 590); view.cam = 675; view.zoom = .56; view.cy = .6; light.reset(0); band('title'); } S.letters = word.map((panes, i) => ({ panes, x: 675 + (i - 1) * 262, y: 350, in: keep ? -i * .15 : 1 })); }
+export function title(keep) { if (S.lamp) setLamp(0); S.dawn = 0; clearDawn(); forgetDawn(); evening(); S.dark = 0; forget(); forgetSnow(); forgetField(); Object.assign(S, { mode: 'title', wave: 0, foes: [], shots: [], koi: null, aim: null, chain: 0, best: 0, hits: 0, time: 0, deaths: 0, over: 0, stop: 0, frags: [], lines: [], ghosts: [], offers: [], still: 0, lost: null }); told = {}; queue = []; wait = []; S.home = undefined; S.bits = []; S.sparks = []; S.marks = []; S.ties = []; S.skip = 0; S.sky = S.finished ? 1 : 0; S.finished = false; S.nest = 0; S.H = newHero(-668, 590); light.reset(0); atHouse(); band('title'); S.letters = word.map((panes, i) => ({ panes, x: -448 + (i - 1) * 250, y: 300, in: 1 - (keep ? .7 + i * .15 : 0) })); }
 export function startWave(n) { S.wave = n; if (LAMPS[S.lamp].start) { LAMPS[S.lamp].start(); return; } S.mode = 'play'; queue = LAMPS[S.lamp].waves[n].map(([k, t]) => ({ k, t: t / pace() })); for (let i = 1; i < S.night + (S.hard ? 2 : 0); i++) queue.push({ k: S.lamp || n > 2 ? LAMPS[S.lamp].extra[Math.random() * 5 | 0] : ['wasp', 'wasp', 'midge'][Math.random() * 3 | 0], t: R(1, 6) }); clearT = 0; band('play', (S.lamp ? .5 : .3) + n * .12); if (!n) say(LAMPS[S.lamp].hello, 3.4); if (web()) dress(n); if (field()) sow(n); if (snow()) N.rest = n ? 1.2 : 3.4; }
 
 // ---- places ----
@@ -110,7 +111,7 @@ function land(A, B, echo) {
   if (has('cobalt') && S.mode !== 'title' && (!echo || has('violet'))) { S.lines.push({ A, B: E, t: 0, d: 2.4 * has('cobalt'), k: [...Array(12)].map(() => R(-1, 1)) }); if (S.lines.length > 6) S.lines.shift(); play('freeze'); }
   for (const e of S.foes) {
     if (e.dead || distTo(e, A, E) > RAD[e.k] * .92 + 12) continue;
-    if (e.st === 'falling' || dodge(e, d)) continue; if (e.k === 'beetle' && e.open < .5 && d[0] * Math.cos(e.a) + d[1] * Math.sin(e.a) < -.35 && e.st !== 'wake' && !(S.still > 0)) { back = !echo; e.vx += d[0] * 260; e.vy += d[1] * 260; spray(e.x - d[0] * 40, e.y - d[1] * 40, 22, [1, .9, .6], 700, [-d[0], -d[1]]); play('clang'); S.shake(9); continue; }
+    if (e.st === 'falling' || dodge(e, d)) continue; if (e.k === 'beetle' && e.open < .5 && !(e.tied > 0) && d[0] * Math.cos(e.a) + d[1] * Math.sin(e.a) < -.35 && e.st !== 'wake' && !(S.still > 0)) { back = !echo; e.vx += d[0] * 260; e.vy += d[1] * 260; spray(e.x - d[0] * 40, e.y - d[1] * 40, 22, [1, .9, .6], 700, [-d[0], -d[1]]); play('clang'); S.shake(9); continue; }
     if (!echo && has('onyx') && (e.st === 'wind' || e.st === 'hit') && !(S.still > 0)) { S.still = 1.3 * has('onyx'); later(.02, () => play('still')); fx.flash = 1; }
     kill(e, A, E, d); n++;
   }
@@ -118,15 +119,30 @@ function land(A, B, echo) {
   if (S.koi) { const r = koiHit(A, E, d); if (r === 'clang') back = !echo; else n += r; }
   if (snow()) n += cutOwl(A, E, d); if (field()) { const r = cutField(A, E, d, echo); if (r === 'clang') back = !echo; else n += r; } if (dawn()) { const r = cutHand(A, E, d, echo); if (r === 'clang') back = !echo; else n += r; } if (web()) { const r = cutWeb(A, E, d, echo); if (r === 'clang') back = !echo; else n += r; }
   if (S.mode === 'title' && !echo) n += cutTitle(A, E, d);
+  if (!S.over) { if (n && has('copper') && !echo) tie(A, E, d); if (has('peridot')) draught(A, E, d); }
   S.foes = S.foes.filter(e => !e.dead);
   if (back) { H.vx = -d[0] * 760; H.vy = -d[1] * 760; H.x = lerp(A[0], B[0], .72); H.y = lerp(A[1], B[1], .72); H.inv = .5; }
   if (n) score(n, echo ? .5 : 1); return back ? -1 : n;
 }
 
 // ---- what the glass in your wings does ----
+// Copper: a thread from what you cut to the next enemy, which hangs there for a while.
+function tie(A, E, d) {
+  const lv = has('copper'), dead = S.foes.filter(e => e.dead), o = dead[dead.length - 1]; if (!o) return; for (let i = 0; i < lv; i++) { const e = nearest(o.x, o.y, 470, q => q.st !== 'wake' && q.st !== 'falling' && q.k !== 'nest' && !(q.tied > 0)); if (!e) break; e.tied = 1.1 + .7 * lv; e.st = 'go'; e.t = 0; S.ties.push({ x: o.x, y: o.y, e }); play('silk'); spray(e.x, e.y, 12, GLASS.copper.light, 360); }
+}
+// Peridot: the wind of your cut draws in whatever is near.
+function draught(A, E, d) {
+  const r = 120 + 130 * has('peridot'); let any = 0; for (const e of S.foes) { if (e.dead || ['wake', 'hit', 'falling', 'stuck'].includes(e.st) || e.k === 'nest' || e.k === 'dropper' || e.tied > 0) continue; const u = cl((e.x - A[0]) * d[0] + (e.y - A[1]) * d[1], 0, Math.hypot(E[0] - A[0], E[1] - A[1])), dx = A[0] + d[0] * u - e.x, dy = A[1] + d[1] * u - e.y, q = Math.hypot(dx, dy); if (q > r || q < 12) continue; any = 1; e.vx = dx * 5.2; e.vy = dy * 5.2; e.cool = Math.max(e.cool, .35); if (e.st === 'wind') { e.st = 'go'; e.t = 0; } streak([[e.x - dx * .5, e.y - dy * .5, 1, 0], [e.x, e.y, 8, .8]], GLASS.peridot.light, 1.5); spray(e.x, e.y, 9, GLASS.peridot.light, 420, [dx, dy]); } if (any) play('hop');
+  for (let i = 0; i < 14; i++) { const u = Math.random(), s = Math.random() < .5 ? 1 : -1, w = R(.5, 1) * r; S.sparks.push({ x: lerp(A[0], E[0], u) - d[1] * s * w, y: lerp(A[1], E[1], u) + d[0] * s * w, vx: d[1] * s * w * 4.6, vy: -d[0] * s * w * 4.6, t: 0, d: R(.25, .5), c: GLASS.peridot.light, w: 2.4 }); }
+}
+// Sunstone: the light of a breaking wing.
+function flare(lv) {
+  const H = S.H, r = 140 + 170 * lv; let n = 0; light.add(H.x, H.y, r); light.flash(H.x, H.y, r, 1.2); play('final'); fx.flash = 1; for (let i = 0; i < 40; i++) { const a = i / 40 * TAU; S.sparks.push({ x: H.x + Math.cos(a) * 40, y: H.y + Math.sin(a) * 40, vx: Math.cos(a) * r * 3.4, vy: Math.sin(a) * r * 3.4, t: 0, d: .55, c: GLASS.sunstone.light, w: 4 }); }
+  for (const e of S.foes) { const dx = e.x - H.x, dy = e.y - H.y, q = Math.hypot(dx, dy) || 1; if (e.dead || q > r + RAD[e.k] || e.st === 'falling') continue; kill(e, [e.x - dx / q * 80, e.y - dy / q * 80], [e.x + dx / q * 80, e.y + dy / q * 80], [dx / q, dy / q], 2); n++; } S.foes = S.foes.filter(e => !e.dead); for (const s of S.shots) if (Math.hypot(s.x - H.x, s.y - H.y) < r) s.dead = 1; if (S.koi?.st === 'out') nick(); if (n) score(n, .34);
+}
 export const nearest = (x, y, r, ok = () => true) => { let b = null; for (const e of S.foes) { const q = Math.hypot(e.x - x, e.y - y); if (!e.dead && q < r && ok(e)) { r = q; b = e; } } return b; };
 export function frag(x, y, a, v, k, o) { if (S.frags.length < 70) S.frags.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, d: .42, k, gen: 0, w: R(-14, 14), rot: R(0, 6), size: R(.8, 1.3), ...o }); }
-function burst(x, y, gen) { const lv = has('ruby'); if (!lv || S.mode === 'title') return; const n = (gen ? 3 : 6) * lv, a = R(0, TAU); for (let i = 0; i < n; i++) frag(x, y, a + (i + R(-.25, .25)) / n * TAU, R(760, 1000), 'ruby', { gen: gen + 1, through: lv > 1, home: has('opal') ? .6 : 0 }); }
+function burst(x, y, gen) { const lv = has('ruby'); if (!lv || S.mode === 'title') return; const n = (gen ? 3 : 6) * lv, a = R(0, TAU); for (let i = 0; i < n; i++) frag(x, y, a + (i + R(-.25, .25)) / n * TAU, R(760, 1000), 'ruby', { gen: gen + 1, through: lv > 1, home: has('opal') ? .6 : has('copper') ? .9 : 0 }); }
 // The leg after this one: off the edge with emerald, on to the next enemy with opal.
 function onward(q, n) {
   const H = S.H, x = q.b[0], y = q.b[1]; if (n < 0 || S.over || S.mode === 'title' || S.mode === 'intro' || S.mode === 'choose' || S.mode === 'doors') return null;
@@ -138,11 +154,12 @@ function echoes(A, B) {
   for (let i = 0; i < lv; i++) later(.5 + i * .45, () => { if (S.mode === 'play' || S.mode === 'boss') S.ghosts.push({ A: P, B: Q, t: 0, d: .11 }); });
 }
 function glassStep(dt) {
-  const H = S.H; if ((H.lookT = (H.lookT || 0) - dt) < 0) { H.lookT = .1; H.lit = has('amber') && light.around(H.x, H.y, 70) > .5; }
+  const H = S.H; if ((H.lookT = (H.lookT || 0) - dt) < 0) { H.lookT = .1; H.lit = has('amber') && light.around(H.x, H.y, 70) > .5; H.dim = has('turquoise') && light.around(H.x, H.y, 90) < .34; }
+  S.ties = S.ties.filter(q => q.e.tied > 0 && !q.e.dead);
   for (const g of S.ghosts) { g.t += dt; if (g.t >= g.d && !g.done) { g.done = 1; play('dash'); land(g.A, g.B, true); } } S.ghosts = S.ghosts.filter(g => g.t < g.d + .12);
   for (const l of S.lines) { l.t += dt; if (l.t > l.d) continue; const L = Math.hypot(l.B[0] - l.A[0], l.B[1] - l.A[1]) || 1, d = [(l.B[0] - l.A[0]) / L, (l.B[1] - l.A[1]) / L]; let n = 0; for (const e of S.foes) if (!e.dead && e.st !== 'wake' && distTo(e, l.A, l.B) < RAD[e.k] * .55) { kill(e, l.A, l.B, d, 1); n++; } for (const s of S.shots) if (distTo(s, l.A, l.B) < 16) { s.dead = 1; spray(s.x, s.y, 8, GLASS.cobalt.light); } if (S.koi?.st === 'out') for (let i = 1; i < S.koi.seg.length; i++) if (distTo({ x: S.koi.seg[i][0], y: S.koi.seg[i][1] }, l.A, l.B) < 30) { nick(); break; } if (n) score(n, .34); } S.lines = S.lines.filter(l => l.t < l.d);
   for (const f of S.frags.slice()) {
-    f.t += dt; f.rot += f.w * dt; if (f.home) { const e = nearest(f.x, f.y, 520); if (e) { const v = Math.hypot(f.vx, f.vy), a = turn(Math.atan2(f.vy, f.vx), Math.atan2(e.y - f.y, e.x - f.x), Math.min(1, dt * 16 * f.home)); f.vx = Math.cos(a) * v; f.vy = Math.sin(a) * v; } }
+    f.t += dt; f.rot += f.w * dt; if (f.home) { const e = nearest(f.x, f.y, 520, f.k !== 'ruby' || has('opal') ? undefined : q => q.tied > 0); if (e) { const v = Math.hypot(f.vx, f.vy), a = turn(Math.atan2(f.vy, f.vx), Math.atan2(e.y - f.y, e.x - f.x), Math.min(1, dt * 16 * f.home)); f.vx = Math.cos(a) * v; f.vy = Math.sin(a) * v; } }
     const x0 = f.x, y0 = f.y; f.x += f.vx * dt; f.y += f.vy * dt; const v = Math.hypot(f.vx, f.vy) || 1, d = [f.vx / v, f.vy / v]; if (f.y < TOP - 40 || f.y > BOTTOM + 40 || f.t > f.d) { f.dead = 1; continue; }
     if (f.k === 'ruby' && !f.split) for (const l of S.lines) if (l.t > .02 && distTo(f, l.A, l.B) < 10 + v * dt) { f.split = 1; f.t = 0; for (const o of [-.4, .4]) frag(f.x, f.y, Math.atan2(f.vy, f.vx) + o, v, 'ruby', { split: 1, gen: f.gen, through: f.through, home: f.home, ice: 1 }); f.ice = 1; break; }
     if (web()) shardWeb([x0, y0], [f.x, f.y]);
@@ -157,13 +174,13 @@ function nick() {
 
 // ---- choosing glass: cut the piece you want ----
 function choose(then) {
-  const H = S.H; S.mode = 'choose'; S.lines = []; S.frags = []; S.ghosts = []; S.then = then; const y = 226, x = H.x; S.offers = offer(H).map((o, i) => ({ ...o, x: x + (i - 1) * 296, y, t: -i * .12, i })); S.ox = x; play('wing'); if (!told.glass) { told.glass = 1; say('Cut the glass you want in your wing', 5); }
+  const H = S.H; S.mode = 'choose'; S.lines = []; S.frags = []; S.ghosts = []; S.then = then; const y = 226, x = H.x; const nw = S.fresh.shift(); S.offers = offer(H, nw).map(o => o.k === nw ? { ...o, name: o.name + ', new' } : o).map((o, i) => ({ ...o, x: x + (i - 1) * 296, y, t: -i * .12, i })); S.ox = x; play('wing'); if (!told.glass) { told.glass = 1; say('Cut the glass you want in your wing', 5); }
 }
 // ---- between two lamps ----
 function doors() {
   const H = S.H, left = LAMPS.filter(l => l.waves.length && !S.route.includes(l.name)).map(l => l.name).sort(() => Math.random() - .5), pics = [left[0], left[1] ?? left[0]], risky = left.length < 2 ? Math.random() * 2 | 0 : S.stage > 0 && Math.random() < .6 ? Math.random() * 2 | 0 : -1; let not = null;
   S.mode = 'doors'; S.over = 0; S.dark = 0; S.bits = []; S.sparks = []; S.marks = []; S.shots = []; H.dash = null; H.x = 0; H.y = 640; H.vx = H.vy = 0; H.a = -Math.PI / 2; H.tail = H.tail.map((q, i) => [0, 660 + i * 12]);
-  S.offers = pics.map((pic, i) => { const hard = i === risky, g = gift(H, hard, not); not = g.k; return { ...g, i, x: i ? DOOR : -DOOR, y: 330, gy: 596, ly: 650, r: 150, t: -.5 - i * .15, pic, hard, name: ABOUT[pic][0], text: ABOUT[pic][1], pair: `${g.name}: ${g.text[0].toLowerCase()}${g.text.slice(1)}${g.pair ? `. Fits your ${g.pair.slice(5).split(',')[0]}` : ''}`, over: [hard && 'This lamp is fuller and faster', g.over].filter(Boolean).join('. ') }; });
+  S.offers = pics.map((pic, i) => { const hard = i === risky, nw = i ? null : S.fresh[0], g = gift(H, hard, not, nw); not = g.k; if (nw && g.k === nw) { S.fresh.shift(); g.name += ', new'; } return { ...g, i, x: i ? DOOR : -DOOR, y: 330, gy: 596, ly: 650, r: 150, t: -.5 - i * .15, pic, hard, name: ABOUT[pic][0], text: ABOUT[pic][1], pair: `${g.name}: ${g.text[0].toLowerCase()}${g.text.slice(1)}${g.pair ? `. Fits your ${g.pair.slice(5).split(',')[0]}` : ''}`, over: [hard && 'This lamp is fuller and faster', g.over].filter(Boolean).join('. ') }; });
   open(S.offers, S.stage * 2 + 12); band('title'); play('creak'); say('Cut the door you want', 4.5);
 }
 function enter(A, E, d) {
@@ -177,22 +194,28 @@ function take(A, E, d) {
 }
 S.shake = v => { fx.shake = Math.max(fx.shake, v * (S.calm ? .25 : 1)); };
 
+// In through the window: the first lamp stands in the dark, and you are at it at once.
+function indoors() {
+  const night = S.night; evening(); setLamp(0); S.sky = 0; fx.dawn = 0; const H = S.H = newHero(675 - 330, 500); H.a = 0; H.vx = 420; H.inv = 1; S.lost = null; S.best = S.hits = S.time = 0; S.got = []; told.glass = 0; S.bits = []; S.sparks = []; S.marks = []; view.cam = 675 - 120; view.zoom = .7; view.cy = .54; S.dark = 0; S.over = 0; light.add(H.x, H.y, 190); startWave(0); if (night > 1) say('Night ' + night, 2.2);
+}
 function cutTitle(A, B, d) {
   const hit = S.letters.filter(l => l.in >= 1 && Math.abs((l.x - A[0]) * -d[1] + (l.y - A[1]) * d[0]) < 120 && distTo(l, A, B) < 150); if (!hit.length) return 0;
   const fall = (l, dd) => { if (l.gone) return; l.gone = 1; const m = mat(l.x, l.y), ps = l.panes.map(p => ({ ...p, pts: p.pts.map(v => app(m, v)), glow: 1.1 })); sever(ps, l.x, l.y, 110, A, B, dd, { hold: .45 }); light.add(l.x, l.y, 150); light.flash(l.x, l.y, 260, .8); };
-  hit.forEach(l => fall(l, d)); S.letters.forEach((l, i) => later(.18 + i * .16, () => { if (!l.gone) { fall(l, d); play('cut', { n: 1, chain: i }); } })); S.mode = 'intro'; S.over = 0; later(1.0, () => { S.letters = []; if (S.finished || S.lost) { if (S.finished) { S.night = Math.min(9, S.night + 1); if (S.lamp) setLamp(0); } evening(); S.H.lead = 0; S.finished = false; S.dawn = 0; S.lost = null; light.reset(0); light.add(S.H.x, S.H.y, 170); S.H.whole.fill(1); S.H.life = 4; S.H.glass.fill(null); S.best = S.hits = S.time = 0; told.glass = 0; } startWave(0); if (S.night > 1) say('Night ' + S.night, 2.2); }); return hit.length;
+  hit.forEach(l => fall(l, d)); S.letters.forEach((l, i) => later(.18 + i * .16, () => { if (!l.gone) { fall(l, d); play('cut', { n: 1, chain: i }); } })); S.mode = 'intro'; S.over = 1; S.say = null;
+  if (S.finished) { later(1.1, () => S.dark = 1); later(1.8, () => { S.night = Math.min(9, S.night + 1); setNight(Math.min(S.night, record.nights + 1)); S.letters = []; title(true); }); return hit.length; }
+  band('hush'); goIn(d); later(.95, () => S.dark = 1); later(1.4, () => { S.letters = []; indoors(); }); return hit.length;
 }
 
 // ---- being hit ----
 export function hurt(x, y) {
-  const H = S.H; if (H.inv > 0 || H.dash || S.over || S.mode === 'dead' || S.god) return; if (H.lead > 0) { H.lead--; const a = Math.atan2(H.y - y, H.x - x); H.inv = 1.15; S.aim = null; H.vx = Math.cos(a) * 620; H.vy = Math.sin(a) * 620; S.shake(9); S.stop = .06; play('clang'); spray(H.x, H.y, 30, GLASS.lead.light, 600); say('The lead held', 1.8); return; } const i = ORDER.findLast(k => H.whole[k]), a = Math.atan2(H.y - y, H.x - x); H.whole[i] = 0; H.life--; S.hits++; S.chain = 0; H.inv = 1.15; S.aim = null; H.vx = Math.cos(a) * 620; H.vy = Math.sin(a) * 620;
+  const H = S.H; if (H.inv > 0 || H.dash || S.over || S.mode === 'dead' || S.god) return; if (H.lead > 0) { H.lead--; const a = Math.atan2(H.y - y, H.x - x); H.inv = 1.15; S.aim = null; H.vx = Math.cos(a) * 620; H.vy = Math.sin(a) * 620; S.shake(9); S.stop = .06; play('clang'); spray(H.x, H.y, 30, GLASS.lead.light, 600); say('The lead held', 1.8); return; } const sun = has('sunstone'), i = ORDER.findLast(k => H.whole[k]), a = Math.atan2(H.y - y, H.x - x); H.whole[i] = 0; H.life--; S.hits++; S.chain = 0; H.inv = 1.15; S.aim = null; H.vx = Math.cos(a) * 620; H.vy = Math.sin(a) * 620;
   const wing = figure({ ...H, wings: H.wings.map((w, k) => k === i ? 1 : 0) }, S.t).filter(p => p[2]?.alpha); H.wings[i] = 0; if (wing.length) crumble(rigid(world(wing), { vx: H.vx * .4, vy: H.vy * .4 }));
-  fx.hurt = 1; S.shake(16); S.stop = .1; play('hurt'); light.flash(H.x, H.y, 200, .6); if (H.life <= 0) die();
+  fx.hurt = 1; S.shake(16); S.stop = .1; play('hurt'); light.flash(H.x, H.y, 200, .6); if (sun) later(.02, () => flare(sun)); if (H.life <= 0) die();
 }
 function die() {
-  const H = S.H, lit = light.share, K = S.koi; S.lost = { wave: S.wave + 1, of: waves(), lamp: S.lamp, boss: K ? K.n + 1 : W.queen ? 1 + W.queen.legs.filter(Boolean).length : N.boss ? N.boss.hp : G.boss ? G.boss.hp : dawn() ? 1 + (Z.boss ? Z.boss.f : 5) : 0, name: LAMPS[S.lamp].name, season: LAMPS[S.lamp].season, lit }; W.stuck = null; if (S.lamp) later(1.0, () => S.dark = 1); S.mode = 'dead'; S.deaths++; if (K) K.hold = 9; crumble(rigid(world(figure({ ...H, wings: [0, 0, 0, 0] }, S.t)), {})); H.gone = 1; band('hush'); S.big = .5;
+  const H = S.H, lit = light.share, K = S.koi; S.lost = { wave: S.wave + 1, of: waves(), lamp: S.lamp, boss: K ? K.n + 1 : W.queen ? 1 + W.queen.legs.filter(Boolean).length : N.boss ? N.boss.hp : G.boss ? G.boss.hp : dawn() ? 1 + (Z.boss ? Z.boss.f : 5) : 0, name: LAMPS[S.lamp].name, season: LAMPS[S.lamp].season, lit }; W.stuck = null; later(1.0, () => S.dark = 1); S.mode = 'dead'; S.deaths++; if (K) K.hold = 9; crumble(rigid(world(figure({ ...H, wings: [0, 0, 0, 0] }, S.t)), {})); H.gone = 1; band('hush'); S.big = .5;
   later(.3, () => { for (let i = 0; i < 5; i++) later(i * .1, () => light.eat(H.x, H.y, 300 + i * 420)); });
-  later(S.lamp ? 1.5 : 1.4, () => { const lost = S.lost, c = Math.round((H.x - 675) / 1350) * 1350 + 675, best = S.best, time = S.time, hits = S.hits, deaths = S.deaths; title(true); Object.assign(S, { lost, best, time, hits, deaths, home: c, letters: word.map((panes, i) => ({ panes, x: c + (i - 1) * 262, y: 350, in: .3 - i * .15 })) }); S.H = newHero(c - 440, 590); S.H.inv = 1; light.add(S.H.x, S.H.y, 150); band('title'); });
+  later(1.55, () => { const { lost, best, time, hits, deaths, got } = S; title(true); Object.assign(S, { lost, best, time, hits, deaths, got }); });
 }
 const heal = () => { const H = S.H, i = ORDER.find(k => !H.whole[k]); if (i === undefined || H.gone) return; H.whole[i] = 1; H.life++; play('wing'); };
 
@@ -230,6 +253,7 @@ function koiHit(A, E, d) {
 function win(q, A, E, d) { S.koi = null; finale(q[0], q[1], world(koiPart(q, 0, false, S.t, .4, 1.2)), A, E, d, 60); }
 // The lamp is yours. Then on to the next one, or back to the word.
 export function finale(x, y, ps, A, E, d, r) {
+  { const L = LAMPS[S.lamp], g = relit(L.name, L.start && !S.skip ? S.night : 0); if (g) { S.fresh.push(g); S.got.push(g); later(2.6, () => { say(`New glass found: ${GLASS[g].name}`, 3.4); play('take'); }); } }
   sever(ps, x, y, r, A, E, d, { hold: .9 }); S.foes.forEach(e => { S.bits.push(rigid(world(figure(e, S.t)), { hold: .5, hot: 1, whole: 1 })); }); S.foes = []; S.shots = []; S.mode = 'end'; S.over = 1; S.stop = .3; S.big = 1.6; S.shake(26); play('final'); band('hush'); light.flash(x, y, 620, .9); later(.5, () => light.add(x, y, 9999, 620)); later(2.2, () => band('end')); S.lines = []; S.frags = []; S.ghosts = []; later(1.6, () => { S.H.whole.fill(1); S.H.life = 4; });
   if (S.lamp < LAMPS.length - 1) { later(5.4, () => S.dark = 1); later(6.3, () => S.stage < 3 && S.route.length < 4 ? doors() : nextLamp(LAMPS.length - 1)); return; } S.finished = true;
   later(6.2, () => { const c = Math.round((S.H.x - 675) / PW) * PW + 675; S.over = 0; S.mode = 'title'; S.letters = word.map((panes, i) => ({ panes, x: c + (i - 1) * 262, y: 350, in: -i * .3 })); S.home = c; });
@@ -240,16 +264,16 @@ function nextLamp(n) {
   later(LAMPS[n].start ? 2.8 : 1.9, () => { S.mode = 'play'; S.over = 0; light.add(H.x, H.y, 330); startWave(0); });
 }
 // Straight to a later lamp, with glass for every wing.
-export function startAt(n) { if (typeof n === 'string') n = LAMPS.findIndex(l => l.name === n); title(); S.letters = []; S.night = 1; S.finished = false; setLamp(n); S.stage = n; S.route = LAMPS.slice(0, n + 1).map(l => l.name); S.mode = 'play'; light.add(S.H.x, S.H.y, 260); let k = 4; const more = () => k-- ? choose(more) : startWave(0); more(); }
+export function startAt(n) { if (typeof n === 'string') n = LAMPS.findIndex(l => l.name === n); title(); S.letters = []; S.night = 1; S.skip = 1; S.sky = 0; fx.dawn = 0; S.lost = null; S.got = []; S.fresh = []; setLamp(n); S.H = newHero(675 - 440, 590); view.cam = 675; view.zoom = .56; view.cy = .6; S.stage = n; S.route = LAMPS.slice(0, n + 1).map(l => l.name); S.mode = 'play'; light.add(S.H.x, S.H.y, 260); let k = 4; const more = () => k-- ? choose(more) : startWave(0); more(); }
 
 // ---- one step ----
 export function step(rt) {
-  const H = S.H; fx.t += rt; fx.flash *= Math.exp(-rt * 9); fx.shake *= Math.pow(.0015, rt); fx.hurt *= Math.exp(-rt * 3); fx.dawn += ((S.dawn ? 1 : 0) - fx.dawn) * Math.min(1, rt * (S.dawn ? .7 : 2)); if (S.say && (S.say.t -= rt) <= 0) S.say = null; fx.exposure += ((S.dark ? 0 : 1) - fx.exposure) * Math.min(1, rt * (S.dark ? 5 : 2.2)); if (S.stop > 0) { S.stop -= rt; return; } if (S.still > 0) S.still -= rt;
+  const H = S.H; fx.t += rt; fx.flash *= Math.exp(-rt * 9); fx.shake *= Math.pow(.0015, rt); fx.hurt *= Math.exp(-rt * 3); fx.dawn += ((S.dawn || S.sky ? 1 : 0) - fx.dawn) * Math.min(1, rt * (S.dawn ? .7 : 2)); if (S.say && (S.say.t -= rt) <= 0) S.say = null; fx.exposure += ((S.dark ? 0 : 1) - fx.exposure) * Math.min(1, rt * (S.dark ? 5 : 2.2)); if (S.stop > 0) { S.stop -= rt; return; } if (S.still > 0) S.still -= rt;
   const aiming = S.aim && !H.dash && H.breath >= 1 && S.mode !== 'dead'; if (S.aim) H.aimT += rt; else H.aimT = 0; let want = aiming ? lerp(.075, 1, cl((H.aimT - .75) / .6, 0, 1)) : 1; if (S.big > 0) { S.big -= rt; want = Math.min(want, .14); }
   S.slow += (want - S.slow) * Math.min(1, rt * (want < S.slow ? 26 : 12)); fx.slow += ((aiming ? 1 - S.slow : 0) - fx.slow) * Math.min(1, rt * 9); setSlow(1 - S.slow); const dt = rt * S.slow; S.t += dt;
   { const fight = (S.mode === 'play' && clearT < .4) || S.mode === 'boss' || S.mode === 'dead', g = fight ? LAMPS[S.lamp].gain : S.mode === 'title' && S.finished ? .55 : S.mode === 'choose' ? .24 : 1; fx.gain += (g - fx.gain) * Math.min(1, dt * 2.6); fx.calm += ((fight || S.mode === 'choose' ? 1 : 0) - fx.calm) * Math.min(1, dt * 2.6); } if (S.mode === 'play' || S.mode === 'boss') S.time += rt; for (const w of wait.slice()) { if (!wait.includes(w)) continue; w.t -= dt; if (w.t <= 0) { wait.splice(wait.indexOf(w), 1); w.fn(); } } if ((S.chainT -= dt) < 0) S.chain = 0;
   heroStep(dt, rt, aiming); for (const q of queue) q.t -= dt; const now = queue.filter(q => q.t <= 0); queue = queue.filter(q => q.t > 0); if (S.mode === 'play') now.forEach(q => spawn(q.k));
-  if (!(S.still > 0)) S.foes.forEach(e => foeStep(e, dt)); if (!(S.still > 0)) for (const s of S.shots) { s.t += dt; s.x += s.vx * dt; s.y += s.vy * dt; if (Math.hypot(s.x - H.x, s.y - H.y) < 24) { if (!H.dash) { s.dead = 1; hurt(s.x - s.vx, s.y - s.vy); } } if (s.t > 2.6 || s.y < 20 || s.y > 850) s.dead = 1; } S.shots = S.shots.filter(s => !s.dead); if (S.koi && !(S.still > 0)) koiStep(dt); glassStep(dt); if (web()) webStep(dt, rt); if (snow()) snowStep(dt, rt); if (field()) fieldStep(dt); if (dawn()) dawnStep(dt); if (view.flat) hallStep(dt); for (const o of S.offers) o.t += dt;
+  if (!(S.still > 0)) S.foes.forEach(e => foeStep(e, dt)); if (!(S.still > 0)) for (const s of S.shots) { s.t += dt; s.x += s.vx * dt; s.y += s.vy * dt; if (Math.hypot(s.x - H.x, s.y - H.y) < 24) { if (!H.dash) { s.dead = 1; hurt(s.x - s.vx, s.y - s.vy); } } if (s.t > 2.6 || s.y < 20 || s.y > 850) s.dead = 1; } S.shots = S.shots.filter(s => !s.dead); if (S.koi && !(S.still > 0)) koiStep(dt); glassStep(dt); if (web()) webStep(dt, rt); if (snow()) snowStep(dt, rt); if (field()) fieldStep(dt); if (dawn()) dawnStep(dt); if (view.flat === 1) hallStep(dt); if (view.flat === 2) houseStep(dt); for (const o of S.offers) o.t += dt;
   for (const b of S.bits) { b.t += dt; b.hot = Math.max(0, b.hot - dt * 2.4); if (b.whole) { b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.w * dt; b.vx *= Math.pow(.12, dt); b.vy *= Math.pow(.12, dt); if (b.t > b.hold) { b.gone = 1; crumble(b); } } else { b.vy += 1150 * dt; b.vx *= Math.pow(.5, dt); b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.w * dt; if (b.y > 1050) b.gone = 1; } } S.bits = S.bits.filter(b => !b.gone);
   for (const s of S.sparks) { s.t += dt; s.x += s.vx * dt; s.y += s.vy * dt; s.vx *= Math.pow(.05, dt); s.vy = s.vy * Math.pow(.05, dt) + 260 * dt; } S.sparks = S.sparks.filter(s => s.t < s.d); for (const m of S.marks) m.t += dt; S.marks = S.marks.filter(m => m.t < 1.1); for (const l of S.letters) if (l.in < 1) l.in = Math.min(1, l.in + rt * .9);
   light.step(dt);
@@ -257,6 +281,7 @@ export function step(rt) {
   camera(rt);
 }
 function camera(rt) {
+  if (view.flat === 2) { houseCamera(rt); return; }
   if (view.flat) { view.cam += ((S.into ? S.into[0] * .25 : S.H.x * .05) - view.cam) * Math.min(1, rt * 3); view.zoom += ((S.into ? 1.22 : 1) - view.zoom) * Math.min(1, rt * 2); view.cx = view.cy = .5; return; }
   const H = S.H, far = S.mode === 'title' || S.mode === 'end', k = Math.min(1, rt * (far ? 1.1 : S.mode === 'intro' ? 1.4 : 4.2)), home = S.mode === 'title' ? (S.home ?? 675) : null;
   let tx = H.x + Math.cos(H.a) * 26; if (S.koi && S.koi.st !== 'under') tx = lerp(tx, S.koi.x, .16); if (W.queen) tx = lerp(tx, W.queen.p[0], .2); if (N.boss && (N.boss.st === 'aim' || N.boss.st === 'grip')) tx = lerp(tx, N.boss.to[0], .25); if (G.boss) tx = lerp(tx, G.boss.x, .22); if (Z.boss) tx = lerp(tx, Z.boss.x, .18); view.cam += ((home ?? tx) - view.cam) * k; const z = far ? .56 : 1 + (S.aim ? .06 : 0) + (S.big > 0 ? .05 : 0); view.zoom += (z - view.zoom) * Math.min(1, rt * (far ? .9 : S.mode === 'intro' || view.zoom < .97 ? 1.7 : 6)); view.cy += ((far ? .6 : .5) - view.cy) * Math.min(1, rt * 1.7); view.cx = .5;
@@ -265,13 +290,13 @@ function heroStep(dt, rt, aiming) {
   const H = S.H; H.inv -= dt; H.dry = Math.max(0, (H.dry || 0) - rt); H.aimK += ((aiming ? 1 : 0) - H.aimK) * Math.min(1, rt * 14); if (!aiming) H.breath = Math.min(BREATH, H.breath + dt * .5 * (H.lit && has('amber') ? 1 + 2 * has('amber') : 1)); for (let i = 0; i < 4; i++) if (H.whole[i] && H.wings[i] < 1) H.wings[i] = Math.min(1, H.wings[i] + dt * 1.8);
   if (H.gone) return;
   if (H.dash) { const q = H.dash; q.t += rt; const u = Math.min(1, q.t / q.d); H.x = lerp(q.a[0], q.b[0], u); H.y = lerp(q.a[1], q.b[1], u); if (u >= 1) { H.dash = null; H.vx = Math.cos(H.a) * 300; H.vy = Math.sin(H.a) * 300; H.inv = Math.max(H.inv, .12); const n = land(q.a, q.b); echoes(q.a, q.b); const next = onward(q, n); if (next) { H.dash = next; H.a = Math.atan2(next.b[1] - next.a[1], next.b[0] - next.a[0]); } } }
-  else { let [mx, my] = S.into ? [(S.into[0] - H.x) / 160, (S.into[1] - H.y) / 160] : S.over ? [cl((Math.round((H.x - 235) / (dawn() ? PW : 1350)) * (dawn() ? PW : 1350) + 235 - H.x) / 260, -.8, .8), (520 - H.y) / 400] : W.stuck ? [S.move[0] * .16, S.move[1] * .16] : N.cold > 0 ? [S.move[0] * .5, S.move[1] * .5] : S.move; const m = Math.max(1, Math.hypot(mx, my)); mx /= m; my /= m; const k = Math.min(1, dt * (mx || my ? 9 : 4.5)); H.vx += (mx * 400 - H.vx) * k; H.vy += (my * 400 - H.vy) * k; H.x += H.vx * dt; H.y = cl(H.y + H.vy * dt + Math.sin(S.t * 3) * 7 * dt, TOP, BOTTOM); if (S.mode === 'choose' && !aiming) { if (H.y < 640) H.y += (660 - H.y) * Math.min(1, dt * 4.5); H.x = cl(H.x, S.ox - 330, S.ox + 330); } if (S.mode === 'doors') { H.x = cl(H.x, -740, 740); H.y = cl(H.y, 120, 720); } if (S.mode === 'title') H.x = cl(H.x, (S.home ?? 675) - 620, (S.home ?? 675) + 620); if (aiming) H.a = turn(H.a, Math.atan2(S.aim[1] - H.y, S.aim[0] - H.x), Math.min(1, rt * 20)); else if (Math.hypot(mx, my) > .1) H.a = turn(H.a, Math.atan2(my, mx), Math.min(1, dt * 9)); }
+  else { let [mx, my] = S.into ? [(S.into[0] - H.x) / 160, (S.into[1] - H.y) / 160] : S.over ? [cl((Math.round((H.x - 235) / (dawn() ? PW : 1350)) * (dawn() ? PW : 1350) + 235 - H.x) / 260, -.8, .8), (520 - H.y) / 400] : W.stuck ? [S.move[0] * .16, S.move[1] * .16] : N.cold > 0 ? [S.move[0] * .5, S.move[1] * .5] : S.move; const m = Math.max(1, Math.hypot(mx, my)); mx /= m; my /= m; const k = Math.min(1, dt * (mx || my ? 9 : 4.5)); const sp = S.into && view.flat === 2 ? 1100 : 400; H.vx += (mx * sp - H.vx) * k; H.vy += (my * sp - H.vy) * k; H.x += H.vx * dt; H.y = cl(H.y + H.vy * dt + Math.sin(S.t * 3) * 7 * dt, TOP, BOTTOM); if (S.mode === 'choose' && !aiming) { if (H.y < 640) H.y += (660 - H.y) * Math.min(1, dt * 4.5); H.x = cl(H.x, S.ox - 330, S.ox + 330); } if (S.mode === 'doors') { H.x = cl(H.x, -740, 740); H.y = cl(H.y, 120, 720); } if (view.flat === 2) H.x = cl(H.x, -780, 780); else if (S.mode === 'title') H.x = cl(H.x, (S.home ?? 675) - 620, (S.home ?? 675) + 620); if (aiming) H.a = turn(H.a, Math.atan2(S.aim[1] - H.y, S.aim[0] - H.x), Math.min(1, rt * 20)); else if (Math.hypot(mx, my) > .1) H.a = turn(H.a, Math.atan2(my, mx), Math.min(1, dt * 9)); }
   const T = H.tail; T[0] = [H.x - Math.cos(H.a) * 20, H.y - Math.sin(H.a) * 20]; for (let i = 1; i < T.length; i++) { const p = T[i - 1], ax = i === 1 ? -Math.cos(H.a) : T[i - 1][0] - T[i - 2][0], ay = i === 1 ? -Math.sin(H.a) : T[i - 1][1] - T[i - 2][1], l0 = Math.hypot(ax, ay) || 1, st = 1 - Math.pow(.0009, rt); let x = lerp(T[i][0], p[0] + ax / l0 * 12, st), y = lerp(T[i][1], p[1] + ay / l0 * 12, st); const dx = x - p[0], dy = y - p[1], l = Math.hypot(dx, dy) || 1; T[i] = [p[0] + dx / l * 12, p[1] + dy / l * 12]; }
 }
 export const shoot = (x, y, a, r, v) => { v *= Math.sqrt(pace()); S.shots.push({ x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0 }); };
 function foeStep(e, dt) {
   const H = S.H, P = pace(), dx = H.x - e.x, dy = H.y - e.y, d = Math.hypot(dx, dy) || 1, toH = Math.atan2(dy, dx), led = k => Math.atan2(dy + H.vy * k, dx + H.vx * k); dt *= P; e.t += dt; e.age += dt; e.cool -= dt; let vx = 0, vy = 0, k = 5; const face = (a, r) => e.a = turn(e.a, a, Math.min(1, dt * r)), go = (a, s) => { vx = Math.cos(a) * s; vy = Math.sin(a) * s; }, set = st => { e.st = st; e.t = 0; };
-  if (S.mode === 'dead') { e.vx *= .95; e.vy *= .95; return; } if (e.st === 'falling' || e.st === 'stuck') return;
+  if (S.mode === 'dead') { e.vx *= .95; e.vy *= .95; return; } if (e.tied > 0) { e.tied -= dt; e.vx *= Math.exp(-dt * 7); e.vy *= Math.exp(-dt * 7); e.x += (e.vx + Math.sin(e.tied * 9) * 26) * dt; e.y += e.vy * dt; e.glow = 1; if (e.tied <= 0) { play('snap'); e.cool = Math.max(e.cool, .4); } return; } if (e.st === 'falling' || e.st === 'stuck') return;
   if (e.st === 'wake') { e.glow = ease(cl(e.t / .65, 0, 1)); if (e.t > .65) set('go'); }
   else if (e.k === 'hopper' || e.k === 'hornet' || e.k === 'nest') ({ hopper: hopperStep, hornet: hornetStep, nest: nestStep })[e.k](e, { dt, d, toH, go, face, set, k: v => k = v });
   else if (e.k === 'white' || e.k === 'frost') (e.k === 'white' ? whiteStep : frostStep)(e, { dt, d, toH, go, face, set, k: v => k = v });
@@ -290,7 +315,7 @@ export const DARK = [.010, .008, .016], FOE = [1, .20, .08], HERO = [.62, .95, 1
 export const edge = (parts, c, power, lift = .02, alpha = 1) => { for (const [w, col, glow, soft] of [[17, DARK, 1, .42], [3.7, c, power, .62]]) for (const p of parts) { if (p.legs) { const f = q => app(p.m, q); for (const l of p.legs) for (let i = 0; i < l.length - 1; i++) { const a = f(l[i]), b = f(l[i + 1]); ribbon(a[0], a[1], b[0], b[1], w * (w > 9 ? .6 : .85), col, glow, soft, lift, alpha); } } else contour(p[0], p[1], w, col, glow, soft, lift, alpha); } };
 export const put = (parts, extra) => { for (const p of parts) { if (p.legs) { const f = q => app(p.m, q); for (const l of p.legs) for (let i = 0; i < l.length - 1; i++) { const a = f(l[i]), b = f(l[i + 1]); line(a[0], a[1], b[0], b[1], p.w || 2.6, .02, [1, .75, .4], p.glow * .6); } } else drawPanes(p[0], p[1], extra ? { ...p[2], ...extra } : p[2]); } };
 export function draw() {
-  const H = S.H, t = S.t; begin(); if (view.flat) drawHall(t); const lit = light.share;
+  const H = S.H, t = S.t; begin(); if (view.flat === 1) drawHall(t); if (view.flat === 2) drawHouse(); const lit = light.share;
   if (!H.gone) lampAt(H.x, H.y, 200, [.80, .98, 1.0], .40 + H.aimK * .3, .95); for (const e of S.foes) lampAt(e.x, e.y, 150 + e.full * 50, GLOW[e.k], e.glow * (e.st === 'wind' ? .45 + .5 * Math.sin(e.t * 40) ** 2 : .30) + e.full * .4, .97 * e.glow);
   if (snow()) shadeSnow(); if (field()) shadeField(); if (dawn()) shadeDawn();
   if (S.koi?.st === 'aim' && S.koi.star) lampAt(S.koi.to[0], S.koi.to[1], 240, WARM, .35 + .75 * (S.koi.warn || 0), 1);
@@ -304,12 +329,13 @@ export function draw() {
   drawGlass(t);
   if (S.koi?.seg) { const K = S.koi, n = K.seg.length; const all = K.seg.flatMap((q, i) => q[3] ? koiPart(q, i, i === n - 1 && i > 0, t, K.open, 1) : []); edge(all, K.rush ? [1, .5, .3] : FOE, K.rush ? 2.4 : 1.3); for (let i = n - 1; i >= 0; i--) if (K.seg[i][3]) put(koiPart(K.seg[i], i, i === n - 1 && i > 0, t, K.open, .62 + .13 * Math.sin(t * 5 - i * .7) + K.hurt * .15), K.hurt > .5 ? { hot: K.hurt * .08 } : null); }
   for (let e of S.foes) { if (e.veil) e = { ...e, glow: e.glow * (1 - e.veil) }; const wd = e.st === 'wind' ? cl(e.t / .6, 0, 1) : 0; if (e.st === 'wake' && e.t < .5) for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + e.ph, r = 26 + e.t * 130, u = 1 - e.t * 2; streak([[e.x + Math.cos(a) * r, e.y + Math.sin(a) * r, .5, u], [e.x + Math.cos(a) * (r + 34), e.y + Math.sin(a) * (r + 34), 2.4, u]], GLOW[e.k], 1.4); } if (wd && e.k === 'frost') for (let i = 0; i < 6; i++) { const a = e.a + i / 6 * TAU, c = Math.cos(a), n = Math.sin(a); streak([[e.x + c * 100, e.y + n * 100, 2.5, wd * .8], [e.x + c * 330, e.y + n * 330, 1, 0]], [1, .3, .2], 1.6); } else if (wd && e.k !== 'moth') { const L = e.k === 'midge' ? 520 : e.k === 'dropper' ? 620 : e.k === 'beetle' ? 480 : 300; streak([[e.x + Math.cos(e.a) * 50, e.y + Math.sin(e.a) * 50, 2.5, wd * .8], [e.x + Math.cos(e.a) * L, e.y + Math.sin(e.a) * L, 1, 0]], [1, .3, .2], 1.6); } const q = wd || e.st === 'stuck' ? Math.sin(e.t * 70) * 1.8 * (wd || 1.4) : 0; const fig = figure({ ...e, x: e.x + q, glow: e.glow * (1.12 + wd * .3) }, t), hot = wd ? .5 + .5 * Math.sin(e.t * 46) : 0; edge(fig, S.still > 0 ? [.75, .85, 1] : wd ? [1, .35 + .5 * hot, .2 + .5 * hot] : FOE, e.glow * (1.3 + wd * 1.9), .02 + e.glow * .01, Math.min(1, e.glow * 1.5)); put(fig, { lift: .02 + e.glow * .01 }); }
+  drawTies();
   for (const s of S.shots) { const a = Math.atan2(s.vy, s.vx), c = Math.cos(a), n = Math.sin(a); lampAt(s.x, s.y, 80, [1, .8, .5], .6); streak([[s.x - c * 90, s.y - n * 90, .5, 0], [s.x, s.y, 7, 1]], [1, .5, .3], 1.4); contour([NEEDLE], mat(s.x, s.y, a), 13, DARK, 1, .3, .02); contour([NEEDLE], mat(s.x, s.y, a), 5, FOE, 2.6, .7, .02); drawPanes([NEEDLE], mat(s.x, s.y, a), { glow: 1.8, lead: 1.4 }); }
   for (const b of S.bits) drawPanes(b.panes, mat(b.x, b.y, b.a), { glow: b.whole ? 1 : Math.max(.45, .95 - b.t * .4), hot: b.hot * .55, lift: .03, lead: 1.6 });
   if (!H.gone) { const blink = H.inv > .3 && !H.dash && Math.sin(H.inv * 34) > .3; if (H.dash) { const q = H.dash, u = Math.min(1, q.t / q.d); for (let i = 1; i < 5; i++) { const v = Math.max(0, u - i * .16); put(figure({ ...H, x: lerp(q.a[0], q.b[0], v), y: lerp(q.a[1], q.b[1], v), tail: H.tail.map(p => [p[0] - (H.x - lerp(q.a[0], q.b[0], v)), p[1] - (H.y - lerp(q.a[1], q.b[1], v))]), glow: .7 }, t), { alpha: .34 - i * .06, lead: 0 }); } streak([[q.a[0], q.a[1], 1, .2], [H.x, H.y, 12, 1]], [.8, .95, 1], 1.6); } const fig = figure(H, t); edge(fig, HERO, blink ? .5 : 1.0, .035, blink ? .35 : 1); put(fig, { ...(blink ? { alpha: .35 } : {}), lift: .035 }); }
   if (H.lead && !H.gone) for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + t * .5, b = a + .3, r = 104; streak([[H.x + Math.cos(a) * r, H.y + Math.sin(a) * r, 2.6, .8], [H.x + Math.cos(b) * r, H.y + Math.sin(b) * r, 2.6, .8]], GLASS.lead.light, H.lead > 1 ? 1.5 : 1); }
   const A = S.aim; if (A && !H.dash && (!H.gone || S.nest)) { if (has('emerald') && S.mode !== 'choose' && S.mode !== 'doors') { const dx = A[0] - H.x, dy = A[1] - H.y, d = Math.hypot(dx, dy) || 1, L = cl(d, 130, reachTo(dx, dy)), e = [H.x + dx / d * L, cl(H.y + dy / d * L, TOP, BOTTOM)]; if (atRim(e[1])) { const b = bounceTo(e, [dx / d, dy / d], has('emerald')); for (let i = 0; i < 9; i++) { const u = i / 9, v = u + .06; streak([[lerp(e[0], b[0], u), lerp(e[1], b[1], u), 2.2, .8 - u * .5], [lerp(e[0], b[0], v), lerp(e[1], b[1], v), 2.2, .8 - u * .5]], GLASS.emerald.light, 1.5); } } } const dx = A[0] - H.x, dy = A[1] - H.y, d = Math.hypot(dx, dy) || 1, L = cl(d, 130, reachTo(dx, dy)), c = H.breath >= 1 ? [.85, 1, 1] : [1, .25, .2], e = [H.x + dx / d * L, cl(H.y + dy / d * L, TOP, BOTTOM)], ex = e[0] - H.x, ey = e[1] - H.y, M = Math.hypot(ex, ey) || 1; for (let s = 90; s < M - 12; s += 24) { const o = (fx.t * 70) % 24, u = Math.min(M - 12, s + o), v = Math.min(M - 12, u + 13); streak([[H.x + ex / M * u, H.y + ey / M * u, 2.6, .9], [H.x + ex / M * v, H.y + ey / M * v, 2.6, .9]], c, 1.5); } for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, b = (i + 1) / 16 * TAU; streak([[e[0] + Math.cos(a) * 12, e[1] + Math.sin(a) * 12, 2.4], [e[0] + Math.cos(b) * 12, e[1] + Math.sin(b) * 12, 2.4]], c, 1.5); } }
-  if (S.mode === 'title' && !A && !S.finished) { const u = (fx.t * .55) % 1.7, c = Math.atan2(395 - H.y, 675 - H.x), k = cl((u - .15) / .5, 0, 1), al = .55 * Math.min(1, (1.7 - u) * 2); if (Math.abs(H.x - 675) > 200) for (let s = 110; s < 110 + 330 * k; s += 26) streak([[H.x + Math.cos(c) * s, H.y + Math.sin(c) * s, 3, al], [H.x + Math.cos(c) * (s + 13), H.y + Math.sin(c) * (s + 13), 3, al]], [.85, 1, 1], 1.4); }
+  if (S.mode === 'title' && !A && !S.finished) { const u = (fx.t * .55) % 1.7, q = S.letters[1] || { x: 0, y: 0 }, c = Math.atan2(q.y + 20 - H.y, q.x - 40 - H.x), k = cl((u - .15) / .5, 0, 1), al = .55 * Math.min(1, (1.7 - u) * 2); if (S.letters.length && Math.hypot(H.x - q.x, H.y - q.y) > 210) for (let s = 110; s < 110 + 330 * k; s += 26) streak([[H.x + Math.cos(c) * s, H.y + Math.sin(c) * s, 3, al], [H.x + Math.cos(c) * (s + 13), H.y + Math.sin(c) * (s + 13), 3, al]], [.85, 1, 1], 1.4); }
   for (const s of S.sparks) { const u = 1 - s.t / s.d, l = Math.hypot(s.vx, s.vy) * .035 + 3, a = Math.atan2(s.vy, s.vx); streak([[s.x - Math.cos(a) * l, s.y - Math.sin(a) * l, .4, u], [s.x, s.y, s.w, u]], s.c, 2); }
   if (S.koi?.st === 'aim' && S.koi.star) { const [x, y] = S.koi.to, [u] = project(x, y); if (u < .05 || u > .95) { const sd = Math.sign(x - view.cam), X = view.cam + sd * 740, p = .6 + .4 * Math.sin(fx.t * 26); for (const o of [0, 34, 68]) { const q = X - sd * o; streak([[q - sd * 26, y - 40, 1, p], [q, y, 9, p]], WARM, 2.2); streak([[q - sd * 26, y + 40, 1, p], [q, y, 9, p]], WARM, 2.2); } } }
   // those out of sight show as a glint at the edge
@@ -318,6 +344,11 @@ export function draw() {
 }
 const NEEDLE = pane([[34, 0], [6, -6], [-22, 0], [6, 6]], [1, .85, .5]);
 const SHARD = pane([[17, 0], [-7, -9], [-12, 5]], [1, .3, .25]), shardOf = {}; for (const k in GLASS) shardOf[k] = { ...SHARD, tri: null, col: GLASS[k].pal[4] };
+// Copper thread: from where you cut, around whatever it caught.
+function drawTies() {
+  const c = GLASS.copper.light; for (const q of S.ties) { const e = q.e, u = Math.min(1, e.tied * 4), mx = (q.x + e.x) / 2, my = (q.y + e.y) / 2 + 30; ribbon(q.x, q.y, mx, my, 15, DARK, 1, .4, .035, .85 * u); ribbon(mx, my, e.x, e.y, 15, DARK, 1, .4, .035, .85 * u); streak([[q.x, q.y, 9, u], [mx, my, 5, u], [e.x, e.y, 6, u]], c, 2.1); lampAt(e.x, e.y, 130, c, .4 * u);
+    for (let i = 0; i < 3; i++) { const w = RAD[e.k] * (1 - Math.abs(i - 1) * .22), y = e.y + (i - 1) * 19; ribbon(e.x - w, y - 9, e.x + w, y + 7, 13, DARK, 1, .4, .04, .8 * u); streak([[e.x - w, y - 9, 3, u], [e.x, y + 4, 6.5, u], [e.x + w, y + 7, 3, u]], c, 2.2); } }
+}
 function drawGlass(t) {
   const H = S.H, ice = GLASS.cobalt.light;
   for (const l of S.lines) { const u = Math.min(1, l.t * 9) * Math.min(1, (l.d - l.t) * 2.2), dx = l.B[0] - l.A[0], dy = l.B[1] - l.A[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, p = (s, w) => [l.A[0] + dx * s, l.A[1] + dy * s, w, u]; ribbon(l.A[0], l.A[1], l.B[0], l.B[1], 21, DARK, 1, .4, .02, u * .85); streak([p(0, 1), p(.12, 10), p(.5, 13), p(.88, 10), p(1, 1)], ice, 1.7); streak([p(.02, 1), p(.5, 4.5), p(.98, 1)], [.9, .97, 1], 2.2);

@@ -1,0 +1,33 @@
+// The coloured glass you can set in your wings: what it is called, what it does, and what is on offer.
+import { pal, facet } from './geom.js';
+
+export const GLASS = {
+  ruby:    { name: 'Ruby',    say: ['What you cut bursts into shards that cut too', 'Twice as many shards, and they go right through'], col: 'e81c30 ff4848 b81028 ff7a60' },
+  cobalt:  { name: 'Cobalt',  say: ['Your cut stays in the air. Whatever touches it splits', 'Your cuts stay twice as long'], col: '2848e0 4a78ff 1c30b0 78a8ff' },
+  amber:   { name: 'Amber',   say: ['On lit glass your cuts come back three times as fast', 'On lit glass your cuts come back five times as fast'], col: 'ffb020 ffd050 f08c10 ffe48a' },
+  emerald: { name: 'Emerald', say: ['Cut into the edge of the lamp and you bounce on', 'You bounce twice, and further'], col: '30a860 58d080 1c8048 90e8a0' },
+  violet:  { name: 'Violet',  say: ['A moment later, an echo repeats your cut', 'The echo comes twice'], col: '8a3ce0 b070ff 6020b0 d0a0ff' },
+  opal:    { name: 'Opal',    say: ['When your cut hits, it turns to one more enemy', 'It turns to two more enemies'], col: 'fff0c0 ffc8dc c0f0ff e8d0ff' },
+  rose:    { name: 'Rose',    say: ['Needles you cut fly back at the enemy', 'They come back as three'], col: 'ff4f9c ff88bc d82878 ffb0d0' },
+  onyx:    { name: 'Onyx',    say: ['Cut an enemy as it strikes, and the others stand still', 'They stand still twice as long'], col: '342c4c 4c4068 201a34 ffc840' },
+};
+export const PAIRS = [
+  ['ruby', 'cobalt', 'shards that cross your frozen cut become three'],
+  ['ruby', 'opal', 'shards look for the next enemy'],
+  ['amber', 'emerald', 'every bounce lights the glass and costs nothing'],
+  ['cobalt', 'violet', 'the echo crosses your cut, and stays there too'],
+];
+for (const [k, g] of Object.entries(GLASS)) { g.pal = pal(g.col); g.light = g.pal[4]; g.gem = facet('M0 -54 L46 -27 L46 27 L0 54 L-46 27 L-46 -27', 8, g.pal, 7 + k.length * 13); }
+
+// Wings in the order in which they are lost last: the hind wings are the safest.
+export const ORDER = [2, 3, 0, 1];
+export const level = (H, k) => { const i = H.glass.findIndex(g => g?.k === k); return i >= 0 && H.whole[i] ? H.glass[i].lv : 0; };
+const partner = (k, H) => PAIRS.map(p => p[0] === k ? [p[1], p[2]] : p[1] === k ? [p[0], p[2]] : null).find(p => p && H.glass.some(g => g?.k === p[0]));
+
+// Three different pieces. What fits your wings comes up more often; the first time there is always something that shows at once.
+export function offer(H) {
+  const own = k => H.glass.find(g => g?.k === k), full = H.glass.every(Boolean), first = H.glass.every(g => !g), pool = Object.keys(GLASS).filter(k => (own(k)?.lv || 0) < 2), out = [];
+  const w = k => (own(k) ? .7 : 1) * (partner(k, H) ? 2.2 : 1) * (first && !out.length && !['ruby', 'cobalt', 'violet', 'opal'].includes(k) ? 0 : 1);
+  while (out.length < 3 && pool.length) { const s = pool.map(w), t = s.reduce((a, b) => a + b, 0); let r = Math.random() * t, i = 0; while (i < pool.length - 1 && (r -= s[i]) > 0) i++; out.push(pool.splice(i, 1)[0]); }
+  return out.map(k => { const g = own(k), lv = g ? 2 : 1, slot = g ? H.glass.indexOf(g) : ORDER.find(i => !H.glass[i]) ?? ORDER[3], p = partner(k, H); return { k, lv, slot, name: GLASS[k].name + (lv > 1 ? ', stronger' : ''), text: GLASS[k].say[lv - 1], pair: p && lv === 1 ? `With ${GLASS[p[0]].name}, ${p[1]}` : '', over: !g && full ? `Replaces ${GLASS[H.glass[slot].k].name}` : '' }; });
+}

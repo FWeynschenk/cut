@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Cut: the water lily lamp</title>
-<meta name="claude:search" content="Playable fight from Cut, an action game on the outside of a stained glass lamp. You are a glass dragonfly; hold, aim and let go to slash through wasps, moths and beetles, light the lamp pane by pane, then face the carp behind the glass.">
+<meta name="claude:search" content="Playable fight from Cut, an action game on the outside of a stained glass lamp. You are a glass dragonfly; hold, aim and let go to slash through wasps, moths and beetles, light the lamp pane by pane, choose coloured glass with powers for your wings, then face the carp behind the glass.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 @font-face{font-family:Federo;src:url(fonts/federo.woff2) format("woff2");font-display:swap}
@@ -18,12 +18,15 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 button:focus-visible{outline:2px solid #ffc840;outline-offset:3px}
 #pause{position:absolute;top:0;right:0;width:56px;height:56px;opacity:.55}#pause:hover{opacity:1}
 #pause::before{content:"";position:absolute;inset:19px 20px;border:solid #f7ead0;border-width:0 5px}
-#menu{position:absolute;inset:0;display:grid;align-content:center;justify-items:start;gap:2px;padding:0 8%;background:linear-gradient(90deg,#05060bf2 0 34%,#05060b88 70%,#05060b33)}
+#offers div{position:absolute;width:19%;transform:translateX(-50%);text-align:center;font-size:clamp(12px,1.55cqw,30px);line-height:1.25;padding:.5em .6em .7em;pointer-events:none;text-shadow:0 1px 3px #05060b;transition:opacity .12s;background:radial-gradient(closest-side,#05060bd9 62%,#05060b00)}
+#offers div[hidden]{display:none}#offers b{display:block;font-weight:400;font-size:1.5em;color:var(--c)}#offers span,#offers i,#offers em{display:block;font-style:normal}#offers i{color:#ffd98a;margin-top:.35em}#offers em{opacity:.75;margin-top:.35em}
+#mine{position:absolute;right:5%;top:50%;transform:translateY(-50%);width:36%;margin:0;padding:0;list-style:none;font-size:clamp(13px,1.6cqw,28px);line-height:1.3}#mine li{margin:.7em 0}#mine b{display:block;font-weight:400;font-size:1.25em}
+#menu{position:absolute;inset:0;display:grid;align-content:center;justify-items:start;gap:2px;padding:0 8%;background:linear-gradient(90deg,#05060bf2 0 34%,#05060bd0 70%,#05060bb0)}
 #menu[hidden]{display:none}
 #menu button{font-size:clamp(20px,2.7cqw,44px);padding:.18em 0;min-height:44px;text-align:left;opacity:.8}#menu button:hover,#menu button:focus-visible{opacity:1;color:#ffc840}
-#menu p{margin:.9em 0 0;font-size:clamp(15px,1.6cqw,26px);max-width:32em;opacity:.8}
+#menu p{margin:.9em 0 0;font-size:clamp(15px,1.6cqw,26px);max-width:27em;opacity:.8}
 @media (max-width:700px){#menu p{display:none}#menu button{font-size:18px;min-height:34px;padding:0}}
 </style></head><body>
-<div id="stage"><canvas id="game" tabindex="-1" aria-label="Cut, an action game on a glass lamp"></canvas><p id="hint" aria-live="polite"></p><button id="pause" aria-label="Pause"></button>
-<div id="menu" hidden><button id="m-go">Continue</button><button id="m-again">Start again</button><button id="m-sound">Sound on</button><button id="m-calm">Screen shake full</button><button id="m-full">Full screen</button><p>Hold the mouse button to aim, let go to cut. W A S D to fly. With a gamepad: the left stick flies, hold A or the right trigger to aim. The lit segments of your tail are the cuts you have left, your wings are your lives.</p></div></div>
+<div id="stage"><canvas id="game" tabindex="-1" aria-label="Cut, an action game on a glass lamp"></canvas><p id="hint" aria-live="polite"></p><div id="offers"><div hidden></div><div hidden></div><div hidden></div></div><button id="pause" aria-label="Pause"></button>
+<div id="menu" hidden><ul id="mine" hidden></ul><button id="m-go">Continue</button><button id="m-again">Start again</button><button id="m-sound">Sound on</button><button id="m-calm">Screen shake full</button><button id="m-full">Full screen</button><p>Hold the mouse button to aim, let go to cut. W A S D to fly. With a gamepad: the left stick flies, hold A or the right trigger to aim. The lit segments of your tail are the cuts you have left, your wings are your lives. Coloured wings carry a power, and lose it when they break.</p></div></div>
 <script type="module" src="main.js"></script></body></html>

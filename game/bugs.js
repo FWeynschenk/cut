@@ -2,6 +2,8 @@
 // They point along +x, seen from above. Only the enemies have red eyes.
 import { TAU, cl, lerp, pal, pane, path, circ, facet, mirror, mat, mul, xf, seeded, com } from './geom.js';
 
+import { GLASS } from './glass.js';
+
 const C = {
   aqua: pal('38b8c8 70dcd8 2898b8'), pearl: pal('f4f0e4 c8ecf0 e4d4f8 b8e4ec f8dce4'), tip: pal('ffd890 ffc0a0 ffe8b8'), gold: pal('ffc840 ffe08a f0a020'), teal: pal('1878a8 20a0b8 1860a0'),
   red: pal('ff4838 ff6a40 e02838'), night: pal('3a2060 4c2a78 2c1848'), wing: pal('c04058 e06868 a83058'), moss: pal('6aa040 a0cc58 488838'), jade: pal('28a070 60d0a0 188060'),
@@ -55,6 +57,8 @@ const sized = (ps, sx, sy) => { const k = `${sx | 0},${sy | 0}`; let m = scaled.
 const join = (out, ps, a, b, o) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.max(1, Math.hypot(dx, dy)); out.push([sized(ps, Math.round(L / 2) * 2 + 1, 1), mat(a[0], a[1], Math.atan2(dy, dx)), o]); };
 const flapS = (m, side, a, k, len = 1) => mul(m, mul(mat(0, 0, a * side, 1, side), mat(0, 0, 0, len * k, 1)));
 
+// The same wing in another glass.
+const tinted = new Map(), tint = (ps, g, i) => { if (!g) return ps; const key = g.k + i; let v = tinted.get(key); if (!v) { const c = GLASS[g.k].pal; tinted.set(key, v = ps.map((p, j) => ({ ...p, tri: null, col: c[j * 7 % c.length] }))); } return v; };
 export function figure(e, t) {
   const out = [], s = e.s || 1, M = mat(e.x, e.y, e.a, s), g = e.glow ?? 1, o = { glow: g };
   if (e.k === 'hero') {
@@ -62,8 +66,8 @@ export function figure(e, t) {
     for (let i = HERO_TAIL - 1; i >= 0; i--) { const lit = [2, 4, 6].indexOf(i), on = lit >= 0 ? (e.breath > lit ? 2.1 : e.breath > lit - 1 ? .25 + (e.breath % 1) * .6 : .12) : .8; join(out, H.tail[i], T[i], T[i + 1], { glow: g * on, lead: 1.7 }); }
     const n = T.length; out.push([H.fin, mat(T[n - 1][0], T[n - 1][1], Math.atan2(T[n - 1][1] - T[n - 2][1], T[n - 1][0] - T[n - 2][0]), s), o]);
     const f0 = lerp(lerp(1.42, 1.02, aim), 2.72, dash), h0 = lerp(lerp(1.92, 1.72, aim), 2.9, dash), w = i => e.wings[i], fl = p => .9 + .1 * Math.sin(beat + p);
-    [[2, 1], [3, -1]].forEach(([i, sd]) => w(i) > .02 && out.push([H.hind, flapS(mul(M, mat(-10, 6 * sd)), sd, h0 + .09 * Math.sin(beat + 1.4), fl(1.4) * w(i), 1), { glow: g * .80, lead: 1.5, alpha: .95 }]));
-    [[0, 1], [1, -1]].forEach(([i, sd]) => w(i) > .02 && out.push([H.fore, flapS(mul(M, mat(7, 7 * sd)), sd, f0 + .1 * Math.sin(beat), fl(0) * w(i), 1), { glow: g * .86, lead: 1.5, alpha: .95 }]));
+    [[2, 1], [3, -1]].forEach(([i, sd]) => w(i) > .02 && out.push([tint(H.hind, e.glass?.[i], i), flapS(mul(M, mat(-10, 6 * sd)), sd, h0 + .09 * Math.sin(beat + 1.4), fl(1.4) * w(i), 1), { glow: g * (e.glass?.[i]?.lv > 1 ? 1.15 : .84), lead: 1.5, alpha: .95 }]));
+    [[0, 1], [1, -1]].forEach(([i, sd]) => w(i) > .02 && out.push([tint(H.fore, e.glass?.[i], i), flapS(mul(M, mat(7, 7 * sd)), sd, f0 + .1 * Math.sin(beat), fl(0) * w(i), 1), { glow: g * (e.glass?.[i]?.lv > 1 ? 1.15 : .88), lead: 1.5, alpha: .95 }]));
     out.push([H.thorax, M, { glow: g * 1.1 }], [H.needle, mul(M, mat(aim * -16 + dash * 10, 0)), { glow: g * (1 + aim * .8), lead: 1.4 }], [H.head, M, { glow: g * 1.15 }]);
   } else if (e.k === 'wasp') {
     const W = A.wasp, wd = e.st === 'wind' ? cl(e.t / .55, 0, 1) : 0, hit = e.st === 'hit' ? 1 : 0, b = t * 70 + e.ph; let p = [-16, 0], a = Math.PI + Math.sin(t * 3 + e.ph) * .1; const pts = [p], curl = lerp(Math.sin(t * 2.4 + e.ph) * .12, .5 * (e.side || 1), wd) * (hit ? .1 : 1);

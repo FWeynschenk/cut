@@ -2,7 +2,7 @@
 import { cl, TAU } from './geom.js';
 import { house, streak, lampAt } from './gfx.js';
 import { view, FLAT } from './lamp.js';
-import { GLASS, known, BASE } from './glass.js';
+import { GLASS, known, BASE, DEEDS } from './glass.js';
 import { play } from './sound.js';
 import { S, spray, later } from './fight.js';
 
@@ -17,10 +17,11 @@ export const WINDOWS = [
 ];
 // Glass you find by relighting a lamp for the first time.
 export const FIND = { poppy: 'peridot', web: 'copper', owl: 'turquoise', dawn: 'sunstone' };
-export const record = { lit: [], nights: 0, night: 1 };
-try { const r = JSON.parse(localStorage.getItem('cutHouse')); if (r) { record.lit = WINDOWS.map(w => w.name).filter(n => r.lit?.includes(n)); record.nights = cl(r.nights | 0, 0, 9); record.night = cl(r.night | 0, 1, Math.min(9, record.nights + 1)); } } catch { /* no memory: the house starts dark */ }
+export const record = { lit: [], nights: 0, night: 1, glass: [] };
+try { const r = JSON.parse(localStorage.getItem('cutHouse')); if (r) { record.lit = WINDOWS.map(w => w.name).filter(n => r.lit?.includes(n)); record.glass = Object.keys(DEEDS).filter(k => r.glass?.includes(k)); record.nights = cl(r.nights | 0, 0, 9); record.night = cl(r.night | 0, 1, Math.min(9, record.nights + 1)); } } catch { /* no memory: the house starts dark */ }
 const keep = () => { try { localStorage.setItem('cutHouse', JSON.stringify(record)); } catch { /* storage is off */ } };
 for (const n of record.lit) if (FIND[n]) known.add(FIND[n]);
+for (const k of record.glass) known.add(k);
 let seen = new Set(record.lit), rays = record.nights;
 
 // A lamp burns again. Returns the glass it hid, the first time.
@@ -28,6 +29,9 @@ export function relit(name, night) {
   if (night) { record.nights = Math.max(record.nights, night); } if (record.lit.includes(name)) { keep(); return null; }
   record.lit.push(name); keep(); const g = FIND[name]; if (!g) return null; known.add(g); return g;
 }
+// You did something that uncovers a piece. True the first time.
+export function discover(k) { if (known.has(k)) return false; record.glass.push(k); known.add(k); keep(); return true; }
+export const hints = () => Object.keys(DEEDS).filter(k => !known.has(k)).map(k => DEEDS[k]);
 export const setNight = n => { record.night = n; keep(); };
 
 export function arrive() {

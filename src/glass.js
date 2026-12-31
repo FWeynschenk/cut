@@ -15,6 +15,20 @@ export const GLASS = {
   copper:    { name: 'Copper',    say: ['What you cut ties up the next enemy', 'It ties up the next two, and for longer'], col: 'd06a34 ee9454 9c451c ffbc8c' },
   turquoise: { name: 'Turquoise', say: ['In the dark your cuts reach half as far again', 'In the dark your cuts reach twice as far'], col: '16b4ac 4cdccc 0e8484 a0fff0' },
   sunstone:  { name: 'Sunstone',  say: ['When a wing breaks, its light cuts everything near you', 'Its light reaches much further'], col: 'ff8460 ffc870 ff6a90 ffecc8' },
+  // And these come to light by what you do. See DEEDS.
+  zircon:     { name: 'Zircon',     say: ['Your cut ends in a second one, straight across', 'The second cut is much longer'], col: 'a8c4dc e4f0ff 7894b4 f0f8ff' },
+  jade:       { name: 'Jade',       say: ['Hold your aim a moment, and the cut gets wide', 'It gets wide almost at once'], col: '5cb890 98dcb8 388464 ccf4dc' },
+  citrine:    { name: 'Citrine',    say: ['Cut across your own last cut, and a star bursts there', 'A bigger star, and your cuts stay longer'], col: 'f0e020 fff468 c0a808 fffaa8' },
+  topaz:      { name: 'Topaz',      say: ['What you cut on lit glass bursts into a beam, up and down', 'The beam goes sideways too'], col: 'ff7c14 ffa84c d45400 ffd0a0' },
+  garnet:     { name: 'Garnet',     say: ['Every fifth in a row sends out a ring that cuts', 'Every third in a row sends out a ring'], col: '8c1034 c02c54 5c0820 ff6c8c' },
+  pearl:      { name: 'Pearl',      say: ['Two pearls circle you and cut what they touch', 'Four pearls circle you'], col: 'f0e4dc fff8f0 d4c0c8 fff4e8' },
+  moonstone:  { name: 'Moonstone',  say: ['You leave an image behind, and they go for it', 'Your image stays twice as long'], col: 'a4a8e0 ccd0ff 7c80bc e0e4ff' },
+  aquamarine: { name: 'Aquamarine', say: ['When an attack just misses you, you get a cut back', 'A near miss gives you all your cuts back'], col: '70d4f0 a8ecff 40a8cc d0f8ff' },
+};
+// What uncovers them, easiest first.
+export const DEEDS = {
+  zircon: 'Cut three with one stroke', citrine: 'Make a piece of glass stronger', jade: 'Cut four with one stroke', garnet: 'Cut twenty in a row',
+  pearl: 'Cut fifteen needles in one night', aquamarine: 'Relight a lamp behind a barred door', moonstone: 'Relight a lamp without losing a wing', topaz: 'Win the second night',
 };
 export const BASE = Object.keys(GLASS).slice(0, 8), known = new Set(BASE);
 // Clear glass keeps what you have.
@@ -27,6 +41,13 @@ export const PAIRS = [
   ['peridot', 'cobalt', 'the wind blows them into your frozen cut'],
   ['turquoise', 'violet', 'the echo reaches just as far'],
   ['cobalt', 'violet', 'the echo crosses your cut, and stays there too'],
+  ['jade', 'cobalt', 'a wide cut stays in the air three times over'],
+  ['garnet', 'ruby', 'the ring throws shards'],
+  ['moonstone', 'sunstone', 'your image bursts into light when they hit it'],
+  ['citrine', 'zircon', 'every cut ends in a star'],
+  ['aquamarine', 'onyx', 'a near miss stops the others for a moment'],
+  ['topaz', 'amber', 'the beam lights the glass from edge to edge'],
+  ['pearl', 'rose', 'the pearls send needles back'],
 ];
 // Lead holds a wing together, once.
 const LEAD = { name: 'Lead', say: ['The next hit breaks nothing', 'The next two hits break nothing'], col: '8c98ac b4c0d0 5c687c e0e8f0' };
@@ -42,7 +63,7 @@ const partner = (k, H) => PAIRS.map(p => p[0] === k ? [p[1], p[2]] : p[1] === k 
 // Glass you have just found is sure to be among the next three.
 export function offer(H, fresh) {
   const own = k => H.glass.find(g => g?.k === k), full = H.glass.every(Boolean), first = H.glass.every(g => !g), pool = Object.keys(GLASS).filter(k => known.has(k) && (own(k)?.lv || 0) < 2), out = []; if (fresh && pool.includes(fresh)) out.push(pool.splice(pool.indexOf(fresh), 1)[0]);
-  const w = k => (own(k) ? .7 : 1) * (partner(k, H) ? 2.2 : 1) * (first && !out.length && !['ruby', 'cobalt', 'violet', 'opal'].includes(k) ? 0 : 1);
+  const w = k => (own(k) ? 1.6 : 1) * (partner(k, H) ? 6 : 1) * (first && !out.length && !['ruby', 'cobalt', 'violet', 'opal', 'zircon', 'pearl', 'moonstone'].includes(k) ? 0 : 1);
   while (out.length < 3 && pool.length) { const s = pool.map(w), t = s.reduce((a, b) => a + b, 0); let r = Math.random() * t, i = 0; while (i < pool.length - 1 && (r -= s[i]) > 0) i++; out.push(pool.splice(i, 1)[0]); }
   if (full) out[2] = 'clear';
   return out.map(k => piece(H, k));
@@ -57,5 +78,5 @@ export function gift(H, hard, not, new_) {
   const own = k => H.glass.find(g => g?.k === k), full = H.glass.every(Boolean), weak = Object.keys(GLASS).filter(k => own(k)?.lv === 1 && k !== not), fresh = Object.keys(GLASS).filter(k => known.has(k) && !own(k) && k !== not), any = a => a[Math.random() * a.length | 0];
   if (full) return piece(H, weak.length && not !== 'lead' ? (hard || Math.random() < .5 ? any(weak) : 'lead') : weak.length ? any(weak) : 'lead', hard);
   if (new_ && fresh.includes(new_)) return piece(H, new_, hard);
-  const fit = fresh.filter(k => partner(k, H)); return piece(H, fit.length && Math.random() < .6 ? any(fit) : any(fresh), hard);
+  const fit = fresh.filter(k => partner(k, H)); return piece(H, fit.length && Math.random() < .8 ? any(fit) : any(fresh), hard);
 }

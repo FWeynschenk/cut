@@ -8,8 +8,9 @@ import { W } from './autumn.js';
 import { N } from './winter.js';
 import { G } from './summer.js';
 import { Z } from './dawn.js';
+import { P } from './powers.js';
 import { nightName, F } from './nights.js';
-import { record, setNight, collection } from './house.js';
+import { record, setNight, collection, hints } from './house.js';
 import * as snd from './sound.js';
 
 const $ = i => document.getElementById(i), stage = $('stage'), canvas = $('game');
@@ -66,9 +67,10 @@ function nights() { const box = $('m-night'), n = Math.min(9, record.nights + 1)
 
 // ---- words ----
 const lostLine = L => { const k = L.boss - 1, cuts = L.boss === 1 ? 'one cut' : L.boss + ' cuts'; return !L.boss ? `${L.season ? L.season + ', wave' : 'Wave'} ${L.wave} of ${L.of}, ${Math.round(L.lit * 100)}% of the lamp lit` : { dawn: k ? `The Snuffer got you, with ${k === 1 ? 'one finger' : k + ' fingers'} left` : 'The Snuffer got you, with only the bell left', poppy: `The mantis got you, with ${cuts} to go`, owl: `The owl got you, with ${cuts} to go`, web: `The spider got you, with ${k || 'no'} legs left`, lily: k ? `The carp got you, with ${L.boss} pieces left` : 'The carp got you, with only its head left' }[L.name]; };
-const found = () => S.got.length ? `New glass: ${S.got.map(k => GLASS[k].name).join(', ').replace(/, ([^,]*)$/, ' and $1')}\n` : '';
+const found = () => { const n = S.got.map(k => GLASS[k].name), l = n.length > 5 ? [...n.slice(0, 4), `${n.length - 4} more`] : n; return n.length ? `New glass: ${l.join(', ').replace(/, ([^,]*)$/, ' and $1')}\n` : ''; };
 let shown = '';
-function words() { let s = S.say?.s || ''; if (S.mode === 'title') s = S.lost ? `${lostLine(S.lost)}\n${found()}${S.fails >= 2 && !S.easy ? 'Too fast? Turn on gentle nights in the menu' : 'Cut the word to go again'}` : S.finished ? `${Math.floor(S.time / 60)}:${String(Math.floor(S.time % 60)).padStart(2, '0')} · longest chain ${S.best} · hit ${S.hits === 1 ? 'once' : S.hits + ' times'}\n${S.nest ? 'You are back in the picture, and the lamp is whole' : S.dawn ? 'Fly back into your place in the picture, or stay loose' : ''}\nCut the word to go outside` : S.sky ? `The night is over\n${found()}${S.night > 1 ? `Cut the word for night ${S.night}: ${nightName(S.night)}` : 'Cut the word to go again'}` : S.night > 1 ? `Night ${S.night}: ${nightName(S.night)}\nCut the word to begin` : touch ? 'Drag to aim through the word, let go' : 'Hold the mouse button, aim through the word, let go'; else if (S.mode === 'play' && !S.lamp && S.wave === 0 && S.time < 9 && S.time > 3.6) s = touch ? 'Fly with your left thumb, cut with your right' : 'Fly with W A S D';
+const hint = () => { const h = hints(); return h.length ? `Still hidden: ${low(h[(S.deaths + S.hits) % Math.min(3, h.length)])}\n` : ''; }, low = s => s[0].toLowerCase() + s.slice(1);
+function words() { let s = S.say?.s || ''; if (S.mode === 'title') s = S.lost ? `${lostLine(S.lost)}\n${found() || hint()}${S.fails >= 2 && !S.easy ? 'Too fast? Turn on gentle nights in the menu' : 'Cut the word to go again'}` : S.finished ? `${Math.floor(S.time / 60)}:${String(Math.floor(S.time % 60)).padStart(2, '0')} · longest chain ${S.best} · hit ${S.hits === 1 ? 'once' : S.hits + ' times'}\n${S.nest ? 'You are back in the picture, and the lamp is whole' : S.dawn ? 'Fly back into your place in the picture, or stay loose' : ''}\nCut the word to go outside` : S.sky ? `The night is over\n${found()}${S.night > 1 ? `Cut the word for night ${S.night}: ${nightName(S.night)}` : 'Cut the word to go again'}` : S.night > 1 ? `Night ${S.night}: ${nightName(S.night)}\nCut the word to begin` : touch ? 'Drag to aim through the word, let go' : 'Hold the mouse button, aim through the word, let go'; else if (S.mode === 'play' && !S.lamp && S.wave === 0 && S.time < 9 && S.time > 3.6) s = touch ? 'Fly with your left thumb, cut with your right' : 'Fly with W A S D';
   stage.classList.toggle('thumbs', touch && flying() && !paused); $('stick').classList.toggle('rest', touch && !S.flown && S.mode === 'play' && S.time > 1.2 && !paused); if (s !== shown) { shown = s; const h = $('hint'); h.classList.remove('on'); if (s) setTimeout(() => { if (shown === s) { h.textContent = s; h.classList.toggle('home', view.flat === 2); h.classList.add('on'); } }, h.textContent ? 260 : 0); } }
 
 // The three pieces on offer, each with its words under it.
@@ -85,7 +87,7 @@ function inventory() {
   if (H.lead) { const li = document.createElement('li'), b = document.createElement('b'); b.textContent = 'Lead'; b.style.color = css('lead'); li.append(b, ` ${GLASS.lead.say[H.lead > 1 ? 1 : 0]}`); out.push(li); }
   for (const [a, b, s] of PAIRS) if (H.glass.some(g => g?.k === a) && H.glass.some(g => g?.k === b)) { const li = document.createElement('li'), n = document.createElement('b'); n.textContent = `${GLASS[a].name} and ${GLASS[b].name}`; li.append(n, ` ${s[0].toUpperCase()}${s.slice(1)}`); out.push(li); } if (S.mode === 'title') {
     const { have, miss } = collection(), li = document.createElement('li'), b = document.createElement('b'), p = document.createElement('span'); b.textContent = `${have.length} kinds of glass`; have.forEach((k, i) => { const x = document.createElement('span'); x.textContent = GLASS[k].name; x.style.color = css(k); p.append(i ? ', ' : '', x); }); li.append(b, p); out.push(li);
-    if (miss.length) { const l2 = document.createElement('li'), c = document.createElement('b'); c.textContent = `${miss.length} still hidden`; l2.append(c, `Relight ${miss.join(', ').replace(/, ([^,]*)$/, ' and $1')} to find ${miss.length > 1 ? 'them' : 'it'}`); out.push(l2); }
+    const hid = hints(); if (miss.length || hid.length) { const l2 = document.createElement('li'), c = document.createElement('b'); c.textContent = `${miss.length + hid.length} still hidden`; l2.append(c, ...[miss.length && `Relight ${miss.join(', ').replace(/, ([^,]*)$/, ' and $1')} to find ${miss.length > 1 ? 'them' : 'it'}`, ...hid.slice(0, 3)].filter(Boolean).map(x => Object.assign(document.createElement('span'), { textContent: x, className: 'hint' }))); out.push(l2); }
   }
   $('mine').replaceChildren(...out); $('mine').hidden = !out.length;
 }
@@ -95,4 +97,4 @@ const size = () => { const w = Math.round(cl(canvas.clientWidth * Math.min(2, de
 let last = 0, avg = 14, calmT = 0;
 function frame(t) { if (window.__manual) return; requestAnimationFrame(frame); const raw = t - last; last = t; if (raw < 120) avg += (raw - avg) * .04; calmT += raw; if (avg > 21 && scale > .5 && calmT > 900) { scale = Math.max(.5, scale - .12); calmT = 0; avg = 15; size(); } if (paused) readPad(); else input(); if (paused) return; step(Math.min(.033, raw / 1000)); offers(); draw(); words(); }
 if (ok) requestAnimationFrame(frame);
-if (window.__manual) window.cut = { S, step, draw, slash, input, words, offers, pause, title, startWave, light, view, project, fx, stats, snd, use, show, startAt, record, W, N, G, Z, F };
+if (window.__manual) window.cut = { S, step, draw, slash, input, words, offers, pause, title, startWave, light, view, project, fx, stats, snd, use, show, startAt, record, W, N, G, Z, F, P };

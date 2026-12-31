@@ -1,0 +1,54 @@
+// Input, the few words on screen, and the loop.
+import { cl } from './geom.js';
+import { paint, view, unproject, light } from './lamp.js';
+import { init, fx, stats } from './gfx.js';
+import { S, step, draw, slash, title, startWave, REACH } from './fight.js';
+import * as snd from './sound.js';
+
+const $ = i => document.getElementById(i), stage = $('stage'), canvas = $('game');
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* storage is off: settings last for this visit */ } } };
+const keys = {}; let mouse = null, pad = { aim: false }, paused = false, scale = 1;
+paint(); const ok = init(canvas); if (!ok) $('hint').textContent = 'Cut needs a browser with WebGL 2.';
+light.onLit = () => snd.play('pane'); title(); setTimeout(snd.prepare, 50);
+S.calm = store.get('cutCalm') === '1'; let muted = store.get('cutMute') === '1'; snd.mute(muted);
+
+// ---- mouse and touch ----
+const at = e => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
+canvas.addEventListener('pointerdown', e => { if (paused || e.button > 0) return; e.preventDefault(); canvas.focus({ preventScroll: true }); snd.start(); const p = at(e); try { canvas.setPointerCapture(e.pointerId); } catch { /* the pointer is already gone */ } mouse = { from: p, p, touch: e.pointerType === 'touch' }; if (S.H.breath >= 1) snd.play('aim'); });
+canvas.addEventListener('pointermove', e => { if (mouse) mouse.p = at(e); });
+canvas.addEventListener('pointercancel', () => { mouse = null; S.aim = null; });
+canvas.addEventListener('pointerup', e => { if (!mouse) return; mouse.p = at(e); const t = mouseAim(); mouse = null; S.aim = null; if (t) slash(...t); });
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+const mouseAim = () => { if (!mouse) return null; if (!mouse.touch) return unproject(...mouse.p); const dx = (mouse.p[0] - mouse.from[0]) * 16 / 9, dy = mouse.p[1] - mouse.from[1], d = Math.hypot(dx, dy); if (d < .02) return null; const L = cl(d * 2100, 130, REACH); return [S.H.x + dx / d * L, S.H.y + dy / d * L]; };
+
+// ---- keys and gamepad ----
+const MOVE = { KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd' };
+addEventListener('keydown', e => { if (e.code === 'Escape' || e.code === 'KeyP') { pause(!paused); return; } if (e.code === 'KeyM') { setMute(!muted); return; } if (MOVE[e.code] && !paused) { keys[MOVE[e.code]] = 1; e.preventDefault(); } });
+addEventListener('keyup', e => { if (MOVE[e.code]) keys[MOVE[e.code]] = 0; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = 0; mouse = null; S.aim = null; if (S.mode !== 'title' && !window.__manual) pause(true); });
+function readPad() {
+  const g = [...(navigator.getGamepads?.() || [])].find(p => p && p.connected); if (!g) return null; const dz = (x, y) => { const m = Math.hypot(x, y); return m < .22 ? [0, 0] : [x, y]; }, L = dz(g.axes[0] || 0, g.axes[1] || 0), Rr = dz(g.axes[2] || 0, g.axes[3] || 0), hold = [0, 5, 7].some(i => g.buttons[i]?.pressed), st = g.buttons[9]?.pressed;
+  if (st && !pad.st) pause(!paused); pad.st = st; if (paused) return null; const dir = Rr[0] || Rr[1] ? Rr : L[0] || L[1] ? L : pad.dir || [Math.cos(S.H.a), Math.sin(S.H.a)]; const m = Math.hypot(...dir) || 1, t = [S.H.x + dir[0] / m * REACH, S.H.y + dir[1] / m * REACH];
+  if (hold) { if (!pad.aim) { snd.start(); if (S.H.breath >= 1) snd.play('aim'); } pad.aim = true; pad.dir = dir; S.aim = t; } else if (pad.aim) { pad.aim = false; S.aim = null; const p = pad.dir, q = Math.hypot(...p) || 1; slash(S.H.x + p[0] / q * REACH, S.H.y + p[1] / q * REACH); } return hold && !(Rr[0] || Rr[1]) ? [0, 0] : L;
+}
+export function input() { const p = readPad(), k = [(keys.r ? 1 : 0) - (keys.l ? 1 : 0), (keys.d ? 1 : 0) - (keys.u ? 1 : 0)]; S.move = p && (p[0] || p[1]) ? p : k; if (mouse) S.aim = mouseAim(); }
+
+// ---- menu ----
+const setMute = v => { muted = v; store.set('cutMute', v ? '1' : '0'); snd.mute(v); $('m-sound').textContent = v ? 'Sound off' : 'Sound on'; };
+export function pause(v) { if (S.mode === 'title' && v && !S.finished && !paused && S.letters.length === 0) return; paused = v; $('menu').hidden = !v; stage.classList.toggle('paused', v); snd.hold(v); if (v) { mouse = null; S.aim = null; $('m-go').focus({ preventScroll: true }); } }
+setMute(muted); const calm = () => $('m-calm').textContent = S.calm ? 'Screen shake low' : 'Screen shake full'; calm();
+$('m-go').onclick = () => pause(false); $('m-sound').onclick = () => setMute(!muted); $('m-calm').onclick = () => { S.calm = !S.calm; store.set('cutCalm', S.calm ? '1' : '0'); calm(); };
+$('m-again').onclick = () => { pause(false); S.finished = false; S.home = undefined; S.bits = []; S.sparks = []; title(); };
+$('m-full').onclick = async () => { try { document.fullscreenElement ? await document.exitFullscreen() : await stage.requestFullscreen(); } catch { $('m-full').hidden = true; } }; if (!stage.requestFullscreen) $('m-full').hidden = true;
+$('pause').onclick = () => pause(true);
+
+// ---- words ----
+let shown = ''; const touch = matchMedia('(pointer: coarse)').matches;
+function words() { let s = S.say?.s || ''; if (S.mode === 'title') s = S.finished ? `${Math.floor(S.time / 60)}:${String(Math.floor(S.time % 60)).padStart(2, '0')} · longest chain ${S.best} · hit ${S.hits === 1 ? 'once' : S.hits + ' times'}\nCut the word to play again` : touch ? 'Drag to aim through the word, let go' : 'Hold the mouse button, aim through the word, let go'; else if (S.mode === 'play' && S.wave === 0 && S.time < 9 && S.time > 3.6 && !touch) s = 'Fly with W A S D'; if (s !== shown) { shown = s; const h = $('hint'); h.classList.remove('on'); if (s) setTimeout(() => { if (shown === s) { h.textContent = s; h.classList.add('on'); } }, h.textContent ? 260 : 0); } }
+
+// ---- loop ----
+const size = () => { const w = Math.round(cl(canvas.clientWidth * Math.min(2, devicePixelRatio || 1), 640, 2560) * scale); if (canvas.width !== w) { canvas.width = w; canvas.height = Math.round(w * 9 / 16); } }; new ResizeObserver(size).observe(canvas); size();
+let last = 0, avg = 14, calmT = 0;
+function frame(t) { if (window.__manual) return; requestAnimationFrame(frame); const raw = t - last; last = t; if (raw < 120) avg += (raw - avg) * .04; calmT += raw; if (avg > 21 && scale > .5 && calmT > 900) { scale = Math.max(.5, scale - .12); calmT = 0; avg = 15; size(); } if (paused) readPad(); else input(); if (paused) return; step(Math.min(.033, raw / 1000)); draw(); words(); }
+if (ok) requestAnimationFrame(frame);
+if (window.__manual) window.cut = { S, step, draw, slash, input, words, title, startWave, light, view, fx, stats, snd };

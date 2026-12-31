@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Cut: the water lily lamp</title>
+<meta name="claude:search" content="Playable fight from Cut, an action game on the outside of a stained glass lamp. You are a glass dragonfly; hold, aim and let go to slash through wasps, moths and beetles, light the lamp pane by pane, then face the carp behind the glass.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Federo;src:url(fonts/federo.woff2) format("woff2");font-display:swap}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:#05060b;color:#f7ead0;font:18px/1.4 Federo,Georgia,serif;overflow:hidden;display:grid;place-items:center}
+#stage{position:relative;width:min(100vw,calc(100svh*16/9));aspect-ratio:16/9;background:#05060b;overflow:hidden;container-type:inline-size}
+#stage:fullscreen{width:100vw;height:100vh;aspect-ratio:auto;display:grid;place-items:center}
+#stage:fullscreen canvas{width:min(100vw,calc(100vh*16/9));height:auto;aspect-ratio:16/9;position:relative}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair;outline:0}
+#hint{position:absolute;left:0;right:0;bottom:7.2%;margin:0;padding:0 16px;text-align:center;white-space:pre-line;font-size:clamp(17px,2.3cqw,40px);line-height:1.35;pointer-events:none;opacity:0;transition:opacity .25s;text-shadow:0 1px 4px #05060b}
+#hint::before{content:"";position:absolute;z-index:-1;inset:-.9em 18%;background:radial-gradient(closest-side,#05060be6 30%,#05060b00)}
+#hint.on{opacity:1}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible{outline:2px solid #ffc840;outline-offset:3px}
+#pause{position:absolute;top:0;right:0;width:56px;height:56px;opacity:.55}#pause:hover{opacity:1}
+#pause::before{content:"";position:absolute;inset:19px 20px;border:solid #f7ead0;border-width:0 5px}
+#menu{position:absolute;inset:0;display:grid;align-content:center;justify-items:start;gap:2px;padding:0 8%;background:linear-gradient(90deg,#05060bf2 0 34%,#05060b88 70%,#05060b33)}
+#menu[hidden]{display:none}
+#menu button{font-size:clamp(20px,2.7cqw,44px);padding:.18em 0;min-height:44px;text-align:left;opacity:.8}#menu button:hover,#menu button:focus-visible{opacity:1;color:#ffc840}
+#menu p{margin:.9em 0 0;font-size:clamp(15px,1.6cqw,26px);max-width:32em;opacity:.8}
+@media (max-width:700px){#menu p{display:none}#menu button{font-size:18px;min-height:34px;padding:0}}
+</style></head><body>
+<div id="stage"><canvas id="game" tabindex="-1" aria-label="Cut, an action game on a glass lamp"></canvas><p id="hint" aria-live="polite"></p><button id="pause" aria-label="Pause"></button>
+<div id="menu" hidden><button id="m-go">Continue</button><button id="m-again">Start again</button><button id="m-sound">Sound on</button><button id="m-calm">Screen shake full</button><button id="m-full">Full screen</button><p>Hold the mouse button to aim, let go to cut. W A S D to fly. With a gamepad: the left stick flies, hold A or the right trigger to aim. The lit segments of your tail are the cuts you have left, your wings are your lives.</p></div></div>
+<script type="module" src="main.js"></script></body></html>

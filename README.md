@@ -1,10 +1,14 @@
 # Cut
 
-A sword fighter in a shadow theatre. Your slash is how you move, and everything it crosses really splits along that line.
+An action game on the outside of a stained glass lamp. You are a glass dragonfly that came loose from the picture. Your slash is how you move, everything it crosses really splits along that line, and every kill lights more of the lamp.
 
-Working title. In development: the art style is being chosen.
+Working title. In development: one lamp is playable, from title to boss.
 
-    npx serve sketch
+    npx serve game
+
+- `game/`: the game, plain modules without a build step. `lamp.js` paints the lamp and keeps the light of every pane, `gfx.js` renders the lamp, the room and all loose glass, `bugs.js` holds the creatures, `fight.js` the rules, waves and the carp, `sound.js` makes all music and effects, `main.js` input, menu and loop. `geom.js` cuts polygons
+
+Earlier studies, kept for reference:
 
 - `sketch/`: the first playable sketch, a demo until you press Play. Throwaway code, throwaway look
 - `styles/`: four art styles on the same cutting game, switch with 1 to 4 (`npx serve styles`). `geo.js` cuts polygons, `art.js` holds the characters, `stage.js` the backdrops, `gl.js` one shader per material, `game.js` the fight. `lab.html` is the bare scene, for screenshots

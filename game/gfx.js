@@ -4,7 +4,7 @@ import { PW, PH, RAD, panes, idCanvas, leadCanvas, view, light } from './lamp.js
 
 let gl, canvas, bg, glass, down, upS, final, texId, texLead, texCol, texLit, litData, vao, buf, scene, bloom = [], hdr;
 const CAP = 180000, F = 13, data = new Float32Array(CAP * F); let nv = 0;
-export const fx = { t: 0, shake: 0, flash: 0, hurt: 0, slow: 0, gain: 1, exposure: 1 };
+export const fx = { t: 0, shake: 0, flash: 0, hurt: 0, slow: 0, gain: 1, calm: 0, exposure: 1 };
 export const lamps = [], shades = [];                          // lights in front of the glass, shadows behind it
 
 const MAP = `const float RAD=${RAD.toFixed(3)},PW=${PW}.,PH=${PH}.,Y0=-.035,SC=.885/860.,KE=.062; float wid(float y){return .5+.17*y;} `;
@@ -20,7 +20,7 @@ vec3 opal(vec3 c,vec2 q,float r,out float relief){ float a=r*3.14159,s=sin(a),k=
 const FULL = `#version 300 es
 out vec2 uv; void main(){ vec2 p=vec2(gl_VertexID%2*4-1,gl_VertexID/2*4-1); uv=p*.5+.5; gl_Position=vec4(p,0,1);} `;
 
-const BG = HEAD + MAP + `in vec2 uv; out vec4 o; uniform highp sampler2D I,D,C,E; uniform vec4 V; uniform vec2 sh; uniform float t,share,gain; uniform vec4 L[28]; uniform vec4 K[28]; uniform vec4 S[18]; uniform int nl,ns;
+const BG = HEAD + MAP + `in vec2 uv; out vec4 o; uniform highp sampler2D I,D,C,E; uniform vec4 V; uniform vec2 sh; uniform float t,share,gain,calm; uniform vec4 L[28]; uniform vec4 K[28]; uniform vec4 S[18]; uniform int nl,ns;
 float rain(vec2 p){ vec2 q=p*vec2(46.,7.); float c=floor(q.x); q.y-=t*(1.3+h(vec2(c,1.))*1.6)+h(vec2(c,4.))*9.; float d=fract(q.y); return smoothstep(.0,.08,d)*smoothstep(.5,.08,d)*smoothstep(.5,.2,abs(fract(q.x)-.5))*step(.62,h(vec2(c,floor(q.y)))); }
 vec3 windowLight(vec2 p){ vec2 a=abs(p); float fr=smoothstep(1.02,.99,a.x)*smoothstep(1.02,.99,a.y); float bars=smoothstep(.03,.06,abs(p.x))*smoothstep(.02,.04,abs(abs(p.y+.1)-.45)); float cl=fbm(p*1.6+t*.01); vec3 c=mix(vec3(.05,.085,.17),vec3(.20,.29,.46),cl*(.9-.35*p.y)); c+=vec3(.5,.62,.85)*smoothstep(.17,.13,length((p-vec2(.42,-.52))*vec2(1.,1.7)))*.9; c+=vec3(.25,.34,.5)*rain(p); return c*fr*bars; }
 vec3 room(vec2 q){ vec2 p=vec2((q.x-.5)*1.7778,q.y); float lit=share*(.45+.55*gain);
@@ -46,7 +46,7 @@ void main(){ vec2 u=vec2(uv.x,1.-uv.y); u=(u-.5-sh)/V.y+V.zw; float cam=V.x,w=wi
       vec3 bulb=vec3(1.20,1.0,.74)*glow*fl*(lit*cover)*gain; vec3 burst=vec3(1.5,1.2,.85)*hot*(.25+.75*cover)*(.4+.6*glow);
       vec3 moon=vec3(.070,.100,.180)*(.55+.55*ct);
       vec3 spill=vec3(0); float occ=0.; for(int i=0;i<nl;i++){ vec2 d=q-L[i].xy; float l2=dot(d,d)/(L[i].z*L[i].z); if(l2<9.){ float e=exp(-l2*1.6); spill+=K[i].rgb*e; occ=max(occ,L[i].w*exp(-l2*2.6)); } }
-      bulb*=1.-.80*occ; vec3 lum=bulb+burst+moon+spill; c=g*lum;
+      bulb*=1.-.80*occ; vec3 lum=bulb+burst+moon+spill; c=g*lum; { float y=dot(c,vec3(.32,.55,.13)); c=mix(c,y*mix(vec3(.62,.74,1.12),vec3(.95,.86,.98),smoothstep(.05,.5,y)),calm*.36); }
       // the surface of the glass: every pane tilts a little, so the window breaks up in it
       vec2 tilt=vec2(fract(pcol.a*17.3),fract(pcol.a*41.7))-.5; vec2 grd=vec2(dFdx(rl),dFdy(rl)); vec2 rp=vec2((s+.60)/.17,(u.y-.36)/.27)+tilt*vec2(.75,.55)+(rl-.5)*vec2(.28,.16); vec3 refl=windowLight(rp)*.30+vec3(.10,.14,.22)*.10*pow(1.-ct,2.); c+=refl*(1.-.5*lit);
       vec2 e=vec2(2.2/PW,2.2/PH); float gx=textureLod(D,a+vec2(e.x,0),1.).r-textureLod(D,a-vec2(e.x,0),1.).r,gy=textureLod(D,a+vec2(0,e.y),1.).r-textureLod(D,a-vec2(0,e.y),1.).r; vec3 N=normalize(vec3(-gx,-gy,.55)); vec3 metal=vec3(.026,.018,.013)+vec3(.42,.26,.14)*(pow(max(0.,dot(N,normalize(vec3(-.6,-.6,.5)))),9.)*vec3(.30,.45,.8)*.55)+(bulb*.10+burst*.25)*vec3(.8,.42,.18)+spill*vec3(.55,.36,.22)*(.35+max(0.,-gy));
@@ -63,6 +63,7 @@ const GF = HEAD + `in vec2 q; in vec4 col; in vec4 k; in float sx; out vec4 o; u
 void main(){ float kind=k.x,ac=k.y; 
   if(kind<.5){ float rl; vec3 g=opal(col.rgb,q*1.35,k.z,rl); float glow=col.a; vec3 lum=vec3(1.08,1.,.88)*glow*1.12+vec3(.05,.07,.12)+vec3(1.1,.95,.72)*share*.12; vec3 c=g*lum; float sp=pow(max(0.,1.-abs(fract(q.x*.011+q.y*.017+k.z)-.5)*3.2),6.); c+=vec3(.7,.8,1.)*sp*.10*(.4+rl); c+=k.y*vec3(.95,.75,.5); o=vec4(c*k.w,k.w*.95); }
   else if(kind<1.5){ float a=abs(ac),w=fwidth(ac); float cov=smoothstep(1.,1.-max(w,.18)*1.4,a); float nz=sqrt(max(0.,1.-a*a)); vec3 m=vec3(.022,.015,.012)+vec3(.30,.40,.62)*pow(max(0.,nz*.75-ac*.5),10.)*.20+col.rgb*col.a*.10*(1.-nz); m+=k.z*vec3(1.6,1.2,.7); o=vec4(m,1.)*cov*k.w; }
+  else if(kind>2.5){ float a=abs(ac); float f=smoothstep(1.,k.z,a)*k.w; o=vec4(col.rgb*col.a*f,f); }
   else { float a=abs(ac); float f=exp(-a*a*5.)*smoothstep(1.,.7,a); o=vec4(col.rgb*col.a*f*k.w,0.); } } `;
 
 const DOWN = `#version 300 es
@@ -112,6 +113,15 @@ export function drawPanes(ps, m, { glow = 1, lift = .02, alpha = 1, hot = 0, lea
   for (const p of ps) { const P = p.pts, T = tris(p), c = p.col, e = glow * p.glow; for (let i = 0; i < T.length; i++) { const q = P[T[i]]; vert(X(q), Y(q), lift, q[0] + p.o[0], q[1] + p.o[1], c[0], c[1], c[2], e, 0, hot, p.rnd, alpha); } }
   if (lead) for (const p of ps) { const P = p.pts, c = p.col, e = glow * p.glow; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; line(X(a), Y(a), X(b), Y(b), p.thin || lead, lift, c, e, p.hot ? Math.max(hot, 0) : hot * .4, alpha); } }
 }
+// The contour of a figure: thick strokes that its own glass later covers from the inside.
+export function contour(ps, m, w, c, glow, soft, lift, alpha = 1) {
+  const X = p => m[0] * p[0] + m[2] * p[1] + m[4], Y = p => m[1] * p[0] + m[3] * p[1] + m[5];
+  for (const p of ps) { const P = p.pts; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; band(X(a), Y(a), X(b), Y(b), w, c, glow, soft, lift, alpha); } }
+}
+export function band(ax, ay, bx, by, w, c, glow, soft, lift, alpha = 1) {
+  const dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy) || 1, ux = dx / L * w * .6, uy = dy / L * w * .6, nx = -dy / L * w, ny = dx / L * w; ax -= ux; ay -= uy; bx += ux; by += uy;
+  const q = (x, y, s) => vert(x + nx * s, y + ny * s, lift, 0, 0, c[0], c[1], c[2], glow, 3, s, soft, alpha); q(ax, ay, 1); q(ax, ay, -1); q(bx, by, 1); q(bx, by, 1); q(ax, ay, -1); q(bx, by, -1);
+}
 export function line(ax, ay, bx, by, w, lift, c, glow = 0, hot = 0, alpha = 1) {
   const dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy) || 1, ux = dx / L * w * .55, uy = dy / L * w * .55, nx = -dy / L * w, ny = dx / L * w, flip = nx + ny > 0 ? 1 : -1; ax -= ux; ay -= uy; bx += ux; by += uy;
   const q = (x, y, s) => vert(x + nx * s, y + ny * s, lift, 0, 0, c[0], c[1], c[2], glow, 1, s * flip, hot, alpha); q(ax, ay, 1); q(ax, ay, -1); q(bx, by, 1); q(bx, by, 1); q(ax, ay, -1); q(bx, by, -1);
@@ -131,7 +141,7 @@ export function render(hero = [.5, .5]) {
   const s = fx.shake, sh = [R(-s, s) / 1280 + view.sx, R(-s, s) / 720 + view.sy], V = [view.cam, view.zoom, view.cx, view.cy];
   panes.forEach((p, i) => { litData[i * 4] = Math.min(255, p.lit * 255); litData[i * 4 + 1] = Math.min(255, p.hot * 127); }); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texLit); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 64, litData.rows, gl.RGBA, gl.UNSIGNED_BYTE, litData);
   gl.bindFramebuffer(gl.FRAMEBUFFER, scene.ms); gl.viewport(0, 0, w, h); gl.disable(gl.BLEND); gl.bindVertexArray(null); gl.useProgram(bg.p);
-  bind(bg, 0, 'I', texId); bind(bg, 1, 'D', texLead); bind(bg, 2, 'C', texCol); bind(bg, 3, 'E', texLit); gl.uniform4f(bg.u('V'), ...V); gl.uniform2f(bg.u('sh'), ...sh); gl.uniform1f(bg.u('t'), fx.t % 1000); gl.uniform1f(bg.u('share'), light.share); gl.uniform1f(bg.u('gain'), fx.gain);
+  bind(bg, 0, 'I', texId); bind(bg, 1, 'D', texLead); bind(bg, 2, 'C', texCol); bind(bg, 3, 'E', texLit); gl.uniform4f(bg.u('V'), ...V); gl.uniform2f(bg.u('sh'), ...sh); gl.uniform1f(bg.u('t'), fx.t % 1000); gl.uniform1f(bg.u('share'), light.share); gl.uniform1f(bg.u('gain'), fx.gain); gl.uniform1f(bg.u('calm'), fx.calm);
   gl.uniform1i(bg.u('nl'), lamps.length); gl.uniform1i(bg.u('ns'), shades.length); if (lamps.length) { gl.uniform4fv(bg.u('L[0]'), lamps.flatMap(l => l.slice(0, 4))); gl.uniform4fv(bg.u('K[0]'), lamps.flatMap(l => l.slice(4))); } if (shades.length) gl.uniform4fv(bg.u('S[0]'), shades.flat()); tri();
   gl.useProgram(glass.p); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.uniform4f(glass.u('V'), ...V); gl.uniform2f(glass.u('sh'), ...sh); gl.uniform1f(glass.u('t'), fx.t % 1000); gl.uniform1f(glass.u('share'), light.share); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, nv * F); gl.drawArrays(gl.TRIANGLES, 0, nv); gl.bindVertexArray(null); gl.disable(gl.BLEND);
   gl.bindFramebuffer(gl.READ_FRAMEBUFFER, scene.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, scene.fb); gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST);

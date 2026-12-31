@@ -35,10 +35,10 @@ const A = {
     body: [...oval(-14, 0, 32, 11, 5, C.cream, 2), ...oval(14, 0, 14, 12, 3, C.violet, 5), P(circ(28, 0, 9, 10), C.night), ...mirror([P(circ(33, -6, 5.5, 8), C.red, { glow: 1.7 }), P('M34 -6 L44 -18 L62 -26 L66 -20 L52 -11 L40 -3', C.gold)])],
   },
   midge: {
-    wing: wing('M0 -2 C14 -12 60 -18 84 -8 C88 0 70 8 40 9 C18 9 6 6 0 3', 5, [C.moss, C.pearl, C.pearl], 5), body: [...oval(0, 0, 16, 12, 4, C.moss, 4), P(circ(18, 0, 9, 10), C.jade), ...mirror([P(circ(22, -6, 6, 9), C.red, { glow: 1.6 })])], ab: [0, 1, 2, 3, 4].map(i => seg(7 - i, 6 - i, i % 2 ? C.moss : C.jade)), beak: [P('M24 -2.6 L66 0 L24 2.6', C.cream, { glow: 1.3 })],
+    wing: wing('M0 -2 C14 -12 60 -18 84 -8 C88 0 70 8 40 9 C18 9 6 6 0 3', 5, [C.moss, C.tip, C.gold], 5), body: [...oval(0, 0, 16, 12, 4, C.moss, 4), P(circ(18, 0, 9, 10), C.jade), ...mirror([P(circ(22, -6, 6, 9), C.red, { glow: 1.6 })])], ab: [0, 1, 2, 3, 4].map(i => seg(7 - i, 6 - i, i % 2 ? C.moss : C.jade)), beak: [P('M24 -2.6 L66 0 L24 2.6', C.cream, { glow: 1.3 })],
   },
   beetle: {
-    under: oval(-18, 0, 46, 30, 8, C.bronze, 6), shell: facet('M14 -1 L14 -36 C-10 -50 -50 -42 -70 -14 L-72 -1', 7, C.shell, 7), wing: wing('M0 -2 C20 -14 60 -20 92 -6 C80 10 30 12 0 4', 5, [C.bronze, C.tip, C.pearl], 6),
+    under: oval(-18, 0, 46, 30, 8, C.bronze, 6), shell: facet('M14 -1 L14 -36 C-10 -50 -50 -42 -70 -14 L-72 -1', 7, C.shell, 7), wing: wing('M0 -2 C20 -14 60 -20 92 -6 C80 10 30 12 0 4', 5, [C.bronze, C.tip, C.gold], 6),
     front: [...facet('M12 -34 C34 -34 46 -18 48 0 C46 18 34 34 12 34 C18 12 18 -12 12 -34', 6, C.jade, 3), ...mirror([P('M44 -12 C62 -18 78 -30 84 -48 C96 -30 86 -6 54 2', C.bronze), P(circ(38, -19, 7, 9), C.red, { glow: 1.6 })]), P('M46 -7 L92 -6 L104 0 L92 6 L46 7', C.gold)],
   },
   koi: {

@@ -5,12 +5,13 @@ import { init, show, fx, stats } from './gfx.js';
 import { S, step, draw, slash, title, startWave, startAt, reach } from './fight.js';
 import { GLASS, PAIRS, ORDER } from './glass.js';
 import { W } from './autumn.js';
+import { N } from './winter.js';
 import * as snd from './sound.js';
 
 const $ = i => document.getElementById(i), stage = $('stage'), canvas = $('game');
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* storage is off: settings last for this visit */ } } };
 const keys = {}; let mouse = null, pad = { aim: false }, paused = false, scale = 1;
-paint('lily'); paint('web'); use('web'); const ok = init(canvas); if (ok) { use('lily'); show(); } if (!ok) $('hint').textContent = 'Cut needs a browser with WebGL 2.';
+paint('lily'); paint('web'); paint('owl'); use('web'); const ok = init(canvas); if (ok) { use('lily'); show(); } if (!ok) $('hint').textContent = 'Cut needs a browser with WebGL 2.';
 light.onLit = () => snd.play('pane'); title(); setTimeout(snd.prepare, 50);
 S.calm = store.get('cutCalm') === '1'; let muted = store.get('cutMute') === '1'; snd.mute(muted);
 
@@ -41,13 +42,14 @@ export function pause(v) { if (S.mode === 'title' && v && !S.finished && !paused
 setMute(muted); const calm = () => $('m-calm').textContent = S.calm ? 'Screen shake low' : 'Screen shake full'; calm();
 $('m-go').onclick = () => pause(false); $('m-sound').onclick = () => setMute(!muted); $('m-calm').onclick = () => { S.calm = !S.calm; store.set('cutCalm', S.calm ? '1' : '0'); calm(); };
 $('m-again').onclick = () => { pause(false); S.finished = false; S.home = undefined; S.bits = []; S.sparks = []; title(); };
-$('m-autumn').onclick = () => { snd.start(); pause(false); S.home = undefined; S.bits = []; S.sparks = []; startAt(1); };
+[['m-autumn', 1], ['m-winter', 2]].forEach(([id, n]) => { $(id).onclick = () => { snd.start(); pause(false); S.home = undefined; S.bits = []; S.sparks = []; startAt(n); }; });
 $('m-full').onclick = async () => { try { document.fullscreenElement ? await document.exitFullscreen() : await stage.requestFullscreen(); } catch { $('m-full').hidden = true; } }; if (!stage.requestFullscreen) $('m-full').hidden = true;
 $('pause').onclick = () => pause(true);
 
 // ---- words ----
+const lostLine = L => { const k = L.boss - 1; return !L.boss ? `${['Wave', 'Autumn, wave', 'Winter, wave'][L.lamp]} ${L.wave} of ${L.of}, ${Math.round(L.lit * 100)}% of the lamp lit` : L.lamp === 2 ? `The owl got you, with ${L.boss === 1 ? 'one cut' : L.boss + ' cuts'} to go` : L.lamp ? `The spider got you, with ${k || 'no'} legs left` : k ? `The carp got you, with ${L.boss} pieces left` : 'The carp got you, with only its head left'; };
 let shown = ''; const touch = matchMedia('(pointer: coarse)').matches;
-function words() { let s = S.say?.s || ''; if (S.mode === 'title') s = S.lost ? `${S.lost.lamp && S.lost.boss ? `The spider got you, with ${S.lost.boss - 1 || 'no'} legs left` : S.lost.boss > 1 ? `The carp got you, with ${S.lost.boss} pieces left` : S.lost.boss ? 'The carp got you, with only its head left' : `${S.lost.lamp ? 'Autumn, wave' : 'Wave'} ${S.lost.wave} of ${S.lost.of}, ${Math.round(S.lost.lit * 100)}% of the lamp lit`}\nCut the word to go again` : S.finished ? `${Math.floor(S.time / 60)}:${String(Math.floor(S.time % 60)).padStart(2, '0')} · longest chain ${S.best} · hit ${S.hits === 1 ? 'once' : S.hits + ' times'}\n${S.night < 9 ? `Cut the word for night ${S.night + 1}. It is faster and fuller` : 'Cut the word to play again'}` : touch ? 'Drag to aim through the word, let go' : 'Hold the mouse button, aim through the word, let go'; else if (S.mode === 'play' && !S.lamp && S.wave === 0 && S.time < 9 && S.time > 3.6 && !touch) s = 'Fly with W A S D'; if (s !== shown) { shown = s; const h = $('hint'); h.classList.remove('on'); if (s) setTimeout(() => { if (shown === s) { h.textContent = s; h.classList.add('on'); } }, h.textContent ? 260 : 0); } }
+function words() { let s = S.say?.s || ''; if (S.mode === 'title') s = S.lost ? `${lostLine(S.lost)}\nCut the word to go again` : S.finished ? `${Math.floor(S.time / 60)}:${String(Math.floor(S.time % 60)).padStart(2, '0')} · longest chain ${S.best} · hit ${S.hits === 1 ? 'once' : S.hits + ' times'}\n${S.night < 9 ? `Cut the word for night ${S.night + 1}. It is faster and fuller` : 'Cut the word to play again'}` : touch ? 'Drag to aim through the word, let go' : 'Hold the mouse button, aim through the word, let go'; else if (S.mode === 'play' && !S.lamp && S.wave === 0 && S.time < 9 && S.time > 3.6 && !touch) s = 'Fly with W A S D'; if (s !== shown) { shown = s; const h = $('hint'); h.classList.remove('on'); if (s) setTimeout(() => { if (shown === s) { h.textContent = s; h.classList.add('on'); } }, h.textContent ? 260 : 0); } }
 
 // The three pieces on offer, each with its words under it.
 const tags = [...$('offers').children]; let tagged = '';
@@ -68,4 +70,4 @@ const size = () => { const w = Math.round(cl(canvas.clientWidth * Math.min(2, de
 let last = 0, avg = 14, calmT = 0;
 function frame(t) { if (window.__manual) return; requestAnimationFrame(frame); const raw = t - last; last = t; if (raw < 120) avg += (raw - avg) * .04; calmT += raw; if (avg > 21 && scale > .5 && calmT > 900) { scale = Math.max(.5, scale - .12); calmT = 0; avg = 15; size(); } if (paused) readPad(); else input(); if (paused) return; step(Math.min(.033, raw / 1000)); offers(); draw(); words(); }
 if (ok) requestAnimationFrame(frame);
-if (window.__manual) window.cut = { S, step, draw, slash, input, words, offers, pause, title, startWave, light, view, project, fx, stats, snd, use, show, startAt, W };
+if (window.__manual) window.cut = { S, step, draw, slash, input, words, offers, pause, title, startWave, light, view, project, fx, stats, snd, use, show, startAt, W, N };

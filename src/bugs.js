@@ -62,6 +62,17 @@ Object.assign(A, {
     leg: [seg(9, 12, SP.wine), seg(12, 7, SP.jet), seg(6, 1, C.gold)], joint: [P(circ(0, 0, 11, 10), C.gold, { glow: 1.15 })],
   },
 });
+const ICE = { pale: pal('b4d4f4 d0e4fc 98c0ec'), blue: pal('4888e0 6cacf4 3070c8'), down: pal('f4e4c8 e4ccA4 fff0d8'.toLowerCase()), snow: pal('dce8f4 c4d8f0 f0f4f8'), cream: pal('dcb880 e8c898 cca068'), brown: pal('a05c28 84481c b87434'), dusk: pal('582c14 48200c 683818') };
+const plume = (w, cols) => [P([[0, -w * .28], [.42, -w * .8], [.45, 0], [.42, w * .8], [0, w * .28]], cols[0]), P([[.42, -w * .8], [.72, -w], [.76, 0], [.72, w], [.42, w * .8], [.45, 0]], cols[1]), P([[.72, -w], [.92, -w * .62], [1, 0], [.92, w * .62], [.72, w], [.76, 0]], cols[2])];
+Object.assign(A, {
+  white: { fore: wing('M0 -4 C10 -40 44 -78 98 -84 C112 -80 112 -62 104 -40 C92 -10 50 8 0 8', 11, [ICE.blue, ICE.pale, ICE.snow, ICE.pale], 6).concat(P(circ(68, -46, 13, 14), C.red, { glow: 1.3 })), hind: wing('M0 -6 C24 -14 66 -8 84 16 C88 38 68 56 48 52 C24 44 6 22 0 6', 8, [ICE.blue, ICE.pale, ICE.snow], 9),
+    body: [...oval(-14, 0, 32, 11, 5, ICE.snow, 2), ...oval(14, 0, 14, 12, 3, ICE.pale, 5), P(circ(28, 0, 9, 10), ICE.blue), ...mirror([P(circ(33, -6, 5.5, 8), C.red, { glow: 1.8 }), P('M34 -6 L44 -18 L62 -26 L66 -20 L52 -11 L40 -3', ICE.pale)])] },
+  frost: { arm: [P([[0, -5], [.5, -7], [.86, -5], [1, 0], [.86, 5], [.5, 7], [0, 5]], ICE.blue)], twig: [P([[0, -3], [.6, -5], [1, 0], [.6, 5], [0, 3]], ICE.pale)], core: [...facet(circ(0, 0, 25, 12), 6, ICE.blue, 4), P(circ(0, 0, 12, 6), C.red, { glow: 1.6 })] },
+  owl: { prim: [0, 1, 2].map(() => plume(17, [ICE.dusk, ICE.cream, ICE.brown])), sec: [0, 1].map(() => plume(16, [ICE.brown, ICE.down, ICE.cream])), cov: [0, 1].map(() => plume(14, [ICE.cream, ICE.brown, ICE.down])), tail: [0, 1].map(() => plume(13, [ICE.brown, ICE.cream, ICE.dusk])),
+    body: [...facet('M-34 -30 C-46 10 -36 74 0 98 C36 74 46 10 34 -30 C20 -44 -20 -44 -34 -30', 22, [...ICE.down, ...ICE.cream, ...ICE.down, ...ICE.brown], 13)],
+    claw: [...[-1, 0, 1].map(k => P([[k * 13 - 6, 0], [k * 13 + 6, 0], [k * 17 + 4, 20], [k * 20, 36], [k * 17 - 5, 20]], C.gold, { glow: 1.2 }))],
+    head: [...facet('M-58 -72 C-60 -40 -34 -14 0 -8 C34 -14 60 -40 58 -72 C50 -98 24 -104 0 -98 C-24 -104 -50 -98 -58 -72', 12, [...ICE.cream, ...ICE.down], 8), ...[-1, 1].flatMap(s => [...facet(circ(s * 27, -56, 28, 14), 7, ICE.down, 3 + s), P([[s * 8, -84], [s * 50, -122], [s * 58, -80], [s * 34, -88]], ICE.dusk), P(circ(s * 26, -56, 17, 14), pal('ffa818 ffc840'), { glow: 1.75 }), P(circ(s * 25, -56, 7.5, 10), [.03, .02, .04], { glow: .1 })]), P([[-9, -52], [9, -52], [0, -20]], C.gold, { glow: 1.3 })] },
+});
 const scaled = new Map();
 // segment panes are drawn in unit size; bake sizes so the streaks in the glass keep their scale
 const sized = (ps, sx, sy) => { const k = `${sx | 0},${sy | 0}`; let m = scaled.get(ps); if (!m) scaled.set(ps, m = new Map()); let v = m.get(k); if (!v) m.set(k, v = xf(ps, q => [q[0] * sx, q[1] * sy])); return v; };
@@ -71,7 +82,7 @@ const flapS = (m, side, a, k, len = 1) => mul(m, mul(mat(0, 0, a * side, 1, side
 // The same wing in another glass.
 const tinted = new Map(), tint = (ps, g, i) => { if (!g) return ps; const key = g.k + i; let v = tinted.get(key); if (!v) { const c = GLASS[g.k].pal; tinted.set(key, v = ps.map((p, j) => ({ ...p, tri: null, col: c[j * 7 % c.length] }))); } return v; };
 export function figure(e, t) {
-  const out = [], s = e.s || 1, M = mat(e.x, e.y, e.a, s), g = e.glow ?? 1, o = { glow: g };
+  const out = [], s = e.s || 1, M = mat(e.x, e.y, e.a, s), g = (e.glow ?? 1) * (e.k === 'white' ? .74 : 1), o = { glow: g };
   if (e.k === 'hero') {
     const H = A.hero, dash = e.dash ? 1 : 0, aim = e.aimK || 0, beat = t * (aim ? 60 : 38), T = e.tail;
     for (let i = HERO_TAIL - 1; i >= 0; i--) { const lit = [2, 4, 6].indexOf(i), on = lit >= 0 ? (e.breath > lit ? 2.1 : e.breath > lit - 1 ? .25 + (e.breath % 1) * .6 : .12) : .8; join(out, H.tail[i], T[i], T[i + 1], { glow: g * on, lead: 1.7 }); }
@@ -87,8 +98,8 @@ export function figure(e, t) {
     out.push([W.sting, mat(w[5][0], w[5][1], e.a + a, s), { glow: g * (1 + wd * 2) }]);
     for (const sd of [1, -1]) { out.push([W.small, flapS(mul(M, mat(-6, 8 * sd)), sd, lerp(2.3, 2.7, hit) + .1 * Math.sin(b), .92 + .08 * Math.sin(b)), { glow: g, lead: 1.5, alpha: .9 }], [W.wing, flapS(mul(M, mat(2, 9 * sd)), sd, lerp(lerp(1.75, 1.15, wd), 2.5, hit) + .12 * Math.sin(b), .9 + .1 * Math.sin(b)), { glow: g, lead: 1.5, alpha: .9 }]); }
     out.push([W.thorax, M, o], [W.head, M, { glow: g * (1 + wd * .5) }]);
-  } else if (e.k === 'moth') {
-    const W = A.moth, f = .72 + .28 * Math.sin(t * 9 + e.ph), full = e.full || 0;
+  } else if (e.k === 'moth' || e.k === 'white') {
+    const W = A[e.k], f = .72 + .28 * Math.sin(t * 9 + e.ph), full = e.full || 0;
     for (const sd of [1, -1]) out.push([W.hind, mul(M, mul(mat(-8, 5 * sd, 0, -1, -sd), mat(0, 0, -.25, f, 1))), { glow: g * .95 }]);
     for (const sd of [1, -1]) out.push([W.fore, mul(M, mul(mat(8, 5 * sd, 0, 1, sd), mat(0, 0, 1.85 + (1 - f) * .3, 1, -f))), { glow: g }]);
     out.push([W.body, M, { glow: g * (1 + full * 1.1) }]);
@@ -107,6 +118,9 @@ export function figure(e, t) {
     for (const sd of [1, -1]) out.push([W.shell, mul(M, mul(mat(12, 2 * sd, open * .75 * sd, 1, sd), mat(-12, 0))), o]);
     out.push([W.front, mul(M, mat(-wd * 9)), { glow: g * (1 + wd * .8) }]);
   }
+  else if (e.k === 'frost') {
+    const W = A.frost, q = e.grow || 0, wd = e.st === 'wind' ? cl(e.t / .6, 0, 1) : 0, L = 44 + 66 * q, gl2 = g * (1 + wd * .7); for (let i = 0; i < 6; i++) { const m = mul(M, mat(0, 0, i / 6 * Math.PI * 2)); out.push([sized(W.arm, L, 1), m, { glow: gl2, lead: 1.5 }]); for (const [u, k] of [[.45, .34], [.72, .24]]) if (q > u - .35) for (const sd of [1, -1]) out.push([sized(W.twig, Math.max(6, L * k * cl((q - u + .35) * 3, .2, 1)), 1), mul(m, mat(L * u, 0, sd * 1.05)), { glow: gl2, lead: 1.3 }]); } out.push([W.core, M, { glow: g * (1.05 + wd * .8) }]);
+  }
   else if (e.k === 'spider' || e.k === 'dropper') {
     const W = A[e.k], dr = e.k === 'dropper', wd = e.st === 'wind' ? cl(e.t / .5, 0, 1) : 0, hit = e.st === 'hit' || e.st === 'falling', run = e.job || e.st === 'go' ? 1 : .15, crouch = dr && hit ? .55 : 1 - wd * .22;
     for (const sd of [1, -1]) for (let i = 0; i < 4; i++) { const a = [.5, 1.05, 1.75, 2.45][i] + (hit ? (dr ? .5 : -.12) : 0) + Math.sin(t * 17 + i * 2.6 + (sd > 0 ? 0 : 1.6) + e.ph) * .15 * run, L = (dr ? 88 : 74) * crouch * (i % 3 ? .92 : 1), h = [8 - i * 6, 9 * sd], f = [h[0] + Math.cos(a) * L, h[1] + Math.sin(a) * sd * L], b = a + (i < 2 ? .5 : -.5) * .9, n = [h[0] + Math.cos(b) * L * .62, h[1] + Math.sin(b) * sd * L * .62], w = p => app(M, p); join(out, W.leg[0], w(h), w(n), { glow: g, lead: 1.4 }); join(out, W.leg[1], w(n), w(f), { glow: g, lead: 1.4 }); }
@@ -119,6 +133,15 @@ export function queenFig(e, t) {
   const Q = A.queen, out = [], M = mat(e.x, e.y, e.a), g = e.glow ?? 1, wob = Math.sin(t * 2.2) * .03;
   for (let i = 0; i < 8; i++) { if (!e.legs[i]) continue; const sd = i < 4 ? 1 : -1, h = app(M, [[24, 8, -8, -20][i % 4], 30 * sd]), f = e.feet[i], dx = f[0] - h[0], dy = f[1] - h[1], D = Math.max(20, Math.hypot(dx, dy)), l1 = 112, l2 = 138, c = Math.min(D, l1 + l2 - 4), x = (l1 * l1 - l2 * l2 + c * c) / (2 * c), y = Math.sqrt(Math.max(0, l1 * l1 - x * x)) * (i % 4 < 2 ? 1 : -1) * sd, k = [h[0] + dx / D * x * D / c - dy / D * y, h[1] + dy / D * x * D / c + dx / D * y], n = [lerp(k[0], f[0], .74), lerp(k[1], f[1], .74)], o = { glow: g, lead: 2 }; const q = out.length; join(out, Q.leg[0], h, k, o); join(out, Q.leg[1], k, n, { ...o, glow: g * 1.15 }); join(out, Q.leg[2], n, f, { ...o, glow: g * 1.2 }); out.push([Q.joint, mat(k[0], k[1]), o]); for (let j = q; j < out.length; j++) out[j][3] = i; }
   out.push([Q.ab, mul(M, mat(0, 0, wob)), { glow: g * .75, lead: 2.4 }], [Q.mark, mul(M, mat(0, 0, wob)), { glow: g * (e.soft ? 1.5 : .85), lead: 2 }], [Q.fang, mul(M, mat((e.open || 0) * 8, 0, 0, 1, 1 + (e.open || 0) * .9)), { glow: g * (1 + (e.open || 0) * 1.4), lead: 1.8 }], [Q.body, M, { glow: g, lead: 2.2 }], [Q.head, M, { glow: g * (1.05 + (e.open || 0) * .6), lead: 2 }]); return out;
+}
+
+// The owl, seen from the front with her wings open. Panes of a wing feather carry their side and place, the outermost first.
+export function owlFig(e, t) {
+  const W = A.owl, out = [], M = mat(e.x, e.y, 0, e.s), g = e.glow ?? 1, lost = e.lost || [0, 0], sp = e.spread ?? 1, fl = e.flap || 0;
+  for (let k = 0; k < 5; k++) out.push([sized(W.tail[k % 2], 112, 1), mul(M, mat(0, 78, Math.PI / 2 + (k - 2) * .2)), { glow: g * .9, lead: 1.7 }]);
+  for (const i of [0, 1]) { const sd = i ? 1 : -1, row = (list, n, L, x, y, a0, a1, own) => { for (let k = 0; k < n; k++) { if (own && k < lost[i]) continue; const a = lerp(lerp(a0, a1, k / (n - 1)), 1.25, 1 - sp) + fl * (.4 + .6 * (1 - k / (n - 1))), l = L * (.70 + .30 * Math.sin((k + 1.2) / (n + .6) * Math.PI)); const q = [sized(list[k % list.length], l, 1), mul(M, mat(sd * x, y, sd > 0 ? a : Math.PI - a)), { glow: g, lead: 1.8 }]; if (own) { q[3] = i; q[4] = k; } out.push(q); } }; row(W.prim, 9, 292, 34, -12, -.68, .82, 1); row(W.sec, 7, 176, 28, -14, -.6, .9); row(W.cov, 5, 104, 22, -16, -.5, 1); }
+  for (const s of [-1, 1]) out.push([W.claw, mul(M, mat(s * 25, 84)), { glow: g * 1.1, lead: 1.8 }]);
+  out.push([W.body, M, { glow: g, lead: 1.9 }], [W.head, M, { glow: g * 1.03, lead: 1.9 }]); return out;
 }
 
 export const koiWidth = (i, n) => { const u = i / 15; return 46 * Math.pow(Math.sin(Math.PI * cl(.30 + u * .66, 0, 1)), .8) + 4; };

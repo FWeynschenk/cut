@@ -30,6 +30,7 @@ const strip = (a, b, step) => { const o = []; for (let i = 0; i < a.length - 1; 
 const blade = (x, y, tx, ty, bend, w) => { const m = [(x + tx) / 2 + bend, (y + ty) / 2]; return strip(bez([x - w, y], [m[0] - w, m[1]], [tx, ty], 15), bez([x + w, y], [m[0] + w, m[1]], [tx, ty], 15), 5); };
 
 const disc = (add, x, y, rs, n, cols, pk) => { rs.forEach((R1, j) => { const R0 = j ? rs[j - 1] : 0, m = j ? n + j * 3 : 5; for (let k = 0; k < m; k++) { const a = k / m * TAU + j * .3, b = (k + 1) / m * TAU + j * .3, q = []; for (let i = 0; i <= 4; i++) { const t = lerp(a, b, i / 4); q.push([x + Math.cos(t) * R1, y + Math.sin(t) * R1]); } if (j) for (let i = 4; i >= 0; i--) { const t = lerp(a, b, i / 4); q.push([x + Math.cos(t) * R0, y + Math.sin(t) * R0]); } else q.push([x, y]); add(q, pk(cols[Math.min(j, cols.length - 1)]), 4); } }); };
+const feathers = (add, at, x, y, a0, a1, n, L, w, col, pk, lw = 4) => { for (let k = 0; k < n; k++) { const a = lerp(a0, a1, k / (n - 1)), l = L * (.72 + .28 * Math.sin((k + .5) / n * Math.PI)); add(at([[0, 0], [l * .4, -w * .7], [l * .8, -w], [l, 0], [l * .8, w], [l * .4, w * .7]], x, y, a), pk(col), lw); } };
 const grid = (nx, ny, y0, dy, r) => { const S = []; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) S.push([(i + (j % 2) * .5 + r() * .5) * PW / nx, y0 + j * dy + r() * dy * .5]); return S; };
 // The pictures. Autumn has a spider in it that will not stay there.
 const SCENES = {
@@ -91,8 +92,28 @@ const SCENES = {
       for (let k = 0; k < 9; k++) { const a = k / 9 * TAU, b = (k + 1) / 9 * TAU; add([[x, y + 52], [x + Math.cos(a) * 46, y + 52 + Math.sin(a) * 56], [x + Math.cos((a + b) / 2) * 48, y + 52 + Math.sin((a + b) / 2) * 58], [x + Math.cos(b) * 46, y + 52 + Math.sin(b) * 56]], pk(k % 3 ? C.sp : C.red), 4); } add([[x, y + 30], [x + 14, y + 52], [x, y + 78], [x - 14, y + 52]], pk(C.red), 4); add(circ(x, y - 14, 27, 12), pk(C.sp), 4); for (const [ex, ey] of [[-10, -24], [10, -24], [-18, -14], [18, -14]]) add(circ(x + ex, y + ey, 5.5, 8), pk(C.red), 2.6); });
     for (let i = 0; i < 46; i++) add(at(path('M0 0 C10 -18 34 -16 46 0 C34 16 10 18 0 0'), r() * PW, 660 + r() * 130, r() * TAU, .8 + r() * .6), pk(C.leaf), 3.8);
   },
+  owl({ add, at, cells, pk, r, mark }) {
+    const C = { top: pal('1c2458 141c48 2c3470'), mid: pal('34509c 4468b0 2c4488'), low: pal('7ca4d8 98bce4 6890cc'), ice: pal('c8dcf4 dcecfc b4ccec'), moon: pal('fffce8 fff4d0 f8f0e0'), halo: pal('d0dcf4 b0c4ec'), snow: pal('f0f6ff dce8fc c4d8f4 ffffff'), shade: pal('8ca4dc a4bce8 7088cc'), pine: pal('1c3c58 14304c 28506c'), wood: pal('3c2c4c 4c385c 2c2040'), bloom: pal('fff4f8 fcd8e4 f4b4cc ffffff'), berry: pal('e03048 ff5060'), owl: pal('e8dcc8 fff4e4 d0bca4 b89c84'), brown: pal('8c6c5c 74584c a88470'), eye: pal('ffb020 ffd040') };
+    cells(grid(19, 10, 16, 62, r), -40, 660, .75, s => { const w = s[1] + 26 * Math.sin(s[0] / PW * TAU * 3); return pk(w < 150 ? C.top : w < 260 ? C.top.concat(C.mid) : w < 390 ? C.mid : w < 500 ? C.mid.concat(C.low) : C.low); });
+    for (let i = 0; i < 44; i++) { const x = r() * PW, y = 60 + r() * 300, s = 6 + r() * 8; add([[x, y - s * 1.7], [x + s * .5, y - s * .5], [x + s * 1.3, y], [x + s * .5, y + s * .5], [x, y + s * 1.7], [x - s * .5, y + s * .5], [x - s * 1.3, y], [x - s * .5, y - s * .5]], pk(C.moon), 3); }
+    for (const x of [675, 2025]) disc(add, x, 300, [80, 150, 205, 245], 11, [C.moon, C.moon, C.moon, C.halo], pk);
+    const hill = (y0, amp, f, n, col, ph) => { for (let i = 0; i < n; i++) { const a = i / n * PW, b = (i + 1) / n * PW, h = x => y0 + amp * Math.sin(x / PW * TAU * f + ph), q = []; for (let j = 0; j <= 5; j++) { const x = lerp(a, b, j / 5); q.push([x, h(x)]); } add([...q, [b + 30, 900], [a + 30, 900]], pk(col), 4.2); } };
+    hill(560, 26, 3, 20, C.ice.concat(C.shade), 1);
+    const pine = (x, y, s) => { for (let k = 5; k >= 0; k--) { const t = y - 210 * s + k * 38 * s, w = (22 + k * 15) * s; for (const sd of [-1, 1]) { add([[x, t], [x + sd * w * .5, t + 30 * s], [x + sd * w, t + 58 * s], [x, t + 50 * s]], pk(C.pine), 3.8); add([[x, t], [x + sd * w * .5, t + 30 * s], [x + sd * w * .28, t + 30 * s], [x, t + 16 * s]], pk(C.snow), 3.2); } } };
+    for (let i = 0; i < 22; i++) { const x = i * PW / 22 + r() * 60, d = Math.min(Math.abs(x - 675), Math.abs(x - 2025)); if (d < 150) continue; pine(x, 580 + r() * 30, .8 + r() * .5); }
+    cells(grid(13, 6, 610, 48, r), 600, 905, .4, s => pk(s[1] < 680 ? C.snow : s[1] < 760 ? C.snow.concat(C.shade) : C.shade));
+    // flowering branches under the snow
+    const branch = (x, y, sd, L) => { const P = bez([x, y], [x + sd * L * .5, y + 60], [x + sd * L, y + 10], 16); for (const q of strip(P.map(p => [p[0], p[1] - 9]), P.map((p, i) => [p[0], p[1] + 9 - i * .4]), 4)) add(q, pk(C.wood), 4); for (const q of strip(P.slice(0, 13).map(p => [p[0], p[1] - 22]), P.slice(0, 13).map(p => [p[0], p[1] - 7]), 4)) add(q, pk(C.snow), 3.6); for (let j = 2; j < 16; j += 3) { const p = P[j], up = j % 2 ? -1 : 1, e = [p[0] + sd * 40, p[1] + up * (46 + r() * 30)]; for (const q of blade(p[0], p[1], e[0], e[1], 6, 4)) add(q, pk(C.wood), 3.4); if (r() < .7) { for (let k = 0; k < 6; k++) add(at(path('M0 0 C8 -18 36 -20 50 0 C36 20 8 18 0 0'), e[0], e[1], k / 6 * TAU + r() * .3, .82), pk(C.bloom), 3.6); add(circ(e[0], e[1], 8, 8), pk(C.eye), 3); } else for (const [a, b] of [[0, 0], [15, 9], [-4, 18]]) add(circ(e[0] + a, e[1] + b, 9, 9), pk(C.berry), 3); } };
+    for (const [x, y, sd, L] of [[1350, 120, -1, 360], [1350, 170, 1, 340], [0, 130, 1, 330], [0, 190, -1, 350], [1200, 420, -1, 190], [170, 400, 1, 170]]) branch(x, y, sd, L);
+    // the owl, coming out of the moon
+    for (const x of [675, 2025]) mark('bird', () => { const y = 310; for (const sd of [-1, 1]) { const f = a => sd > 0 ? a : Math.PI - a; feathers(add, at, x + sd * 40, y - 6, f(-.62), f(.72), 10, 330, 25, C.brown.concat(C.owl), pk); feathers(add, at, x + sd * 34, y - 10, f(-.55), f(.72), 7, 195, 23, C.owl, pk); feathers(add, at, x + sd * 26, y - 10, f(-.45), f(.8), 5, 112, 20, C.owl.slice(3, 6).concat(C.owl.slice(0, 3)), pk); }
+      feathers(add, at, x, y + 84, Math.PI / 2 - .42, Math.PI / 2 + .42, 5, 118, 17, C.brown.concat(C.owl), pk); for (let j = 0; j < 5; j++) { const n = [3, 4, 5, 4, 3][j]; for (let k = 0; k < n; k++) add(at(path('M0 -14 C16 -12 17 10 0 24 C-17 10 -16 -12 0 -14'), x + (k - (n - 1) / 2) * 25, y + 4 + j * 23, 0, 1.05), pk(j % 2 ? C.owl : C.brown.concat(C.owl)), 3.6); }
+      for (const sd of [-1, 1]) { for (let k = 0; k < 9; k++) { const a = k / 9 * TAU, b = (k + 1) / 9 * TAU, cx = x + sd * 27, cy = y - 44; add([[cx, cy], [cx + Math.cos(a) * 33, cy + Math.sin(a) * 35], [cx + Math.cos(b) * 33, cy + Math.sin(b) * 35]], pk(C.owl), 3.4); } add(circ(x + sd * 25, y - 44, 15, 12), pk(C.eye), 4); add(circ(x + sd * 25, y - 44, 7, 9), [.03, .02, .04], 2); add([[x + sd * 8, y - 72], [x + sd * 48, y - 106], [x + sd * 56, y - 66], [x + sd * 34, y - 78]], pk(C.brown), 3.6); }
+      add([[x - 9, y - 42], [x + 9, y - 42], [x, y - 14]], pk(C.eye), 3.6); });
+    hill(790, 10, 4, 18, C.snow, 0);
+  },
 };
-const BORDER = { web: { dark: pal('5a3018 7a4420 40240f'), gold: pal('e0a040 f0c060'), ruby: pal('a04818 c86820 803010'), amber: pal('a04818 c86820') } };
+const BORDER = { owl: { dark: pal('26305c 1c2448 34407c'), gold: pal('c8d4f0 e8eefc'), ruby: pal('3c4c90 5a70b8 2a3470'), amber: pal('3c4c90 5a70b8') }, web: { dark: pal('5a3018 7a4420 40240f'), gold: pal('e0a040 f0c060'), ruby: pal('a04818 c86820 803010'), amber: pal('a04818 c86820') } };
 
 export let panes = [];                                        // {x, y, col, rnd, area, lit, want, at, hot}
 export let picture;                                            // the one in use: {name, panes, id, lead}
@@ -146,11 +167,13 @@ export const use = name => { picture = pictures[name] || paint(name); panes = pi
 let total = 1, clock = 0;
 export const light = {
   share: 0, onLit: null,
-  reset(v = 0) { total = 0; for (const p of panes) { p.hole = 0; p.want = p.lit = v; p.hot = 0; p.at = 0; total += p.area; } this.share = v; },
+  reset(v = 0) { total = 0; for (const p of panes) { p.hole = p.fade = 0; p.want = p.lit = v; p.hot = 0; p.at = 0; total += p.area; } this.share = v; },
   // Light everything within r of a point, pane by pane from the middle out.
-  add(x, y, r, speed = 850) { let n = 0; for (const p of panes) { if (!p.area) continue; const d = Math.hypot(wrapD(p.x - x), p.y - y); if (d < r && !p.want) { p.want = 1; p.at = clock + d / speed + p.rnd * .13; n++; } } return n; },
+  add(x, y, r, speed = 850) { let n = 0; for (const p of panes) { if (!p.area) continue; const d = Math.hypot(wrapD(p.x - x), p.y - y); if (d < r) p.fade = 0; if (d < r && !p.want) { p.want = 1; p.at = clock + d / speed + p.rnd * .13; n++; } } return n; },
   flash(x, y, r, v) { for (const p of panes) { const d = Math.hypot(wrapD(p.x - x), p.y - y); if (d < r) p.hot = Math.max(p.hot, v * (1 - d / r)); } },
   flashLine(A, B, v) { const dx = B[0] - A[0], dy = B[1] - A[1], L = dx * dx + dy * dy || 1; for (const p of panes) { const px = wrapD(p.x - A[0]), py = p.y - A[1], u = cl((px * dx + py * dy) / L, 0, 1), d = Math.hypot(px - dx * u, py - dy * u); if (d < 70) p.hot = Math.max(p.hot, v * (1 - d / 70)); } },
+  // Light along a line, that goes out by itself.
+  line(A, B, r, life) { const dx = B[0] - A[0], dy = B[1] - A[1], L = dx * dx + dy * dy || 1; for (const p of panes) { if (!p.area) continue; const px = wrapD(p.x - A[0]), py = p.y - A[1], u = cl((px * dx + py * dy) / L, 0, 1); if (Math.hypot(px - dx * u, py - dy * u) > r) continue; if (!p.want) { p.want = 1; p.at = clock + u * .12; p.fade = clock + life + p.rnd * .8; } else if (p.fade) p.fade = clock + life + p.rnd * .8; } },
   eat(x, y, r) { let n = 0; for (const p of panes) if (p.want && Math.hypot(wrapD(p.x - x), p.y - y) < r) { p.want = 0; p.at = clock; n++; } return n; },
   // The light goes out up to a line that moves around the lamp.
   sweep(x, dir, limit) { for (const p of panes) if (p.want && wrapD(p.x - x) * dir < limit + p.rnd * 90) { p.want = 0; p.at = clock; } },
@@ -158,5 +181,5 @@ export const light = {
   around(x, y, r) { let a = 0, l = 0; for (const p of panes) if (Math.hypot(wrapD(p.x - x), p.y - y) < r) { a += p.area; l += p.want * p.area; } return a ? l / a : 0; },
   who: w => panes.filter(p => p.who === w),
   save: () => panes.map(p => p.want), load(s) { panes.forEach((p, i) => { p.want = s[i]; p.at = clock + p.rnd * .5; }); },
-  step(dt) { clock += dt; let l = 0; for (const p of panes) { if (p.hole) p.want = 0; if (p.at <= clock) { const up = p.want > p.lit; if (up && p.lit < .02) { p.hot = Math.max(p.hot, .8); this.onLit?.(p); } p.lit += (p.want - p.lit) * Math.min(1, dt * (up ? 11 : 5)); if (p.lit < .004) p.lit = 0; } p.hot *= Math.exp(-dt * 3.2); l += p.lit * p.area; } this.share = l / total; },
+  step(dt) { clock += dt; let l = 0; for (const p of panes) { if (p.hole) p.want = 0; if (p.fade && p.fade < clock) { p.fade = 0; p.want = 0; } if (p.at <= clock) { const up = p.want > p.lit; if (up && p.lit < .02) { p.hot = Math.max(p.hot, .8); this.onLit?.(p); } p.lit += (p.want - p.lit) * Math.min(1, dt * (up ? 11 : 5)); if (p.lit < .004) p.lit = 0; } p.hot *= Math.exp(-dt * 3.2); if (p.fade && p.hot < .16) p.hot = .16; l += p.lit * p.area; } this.share = l / total; },
 };

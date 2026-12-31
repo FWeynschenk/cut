@@ -13,36 +13,47 @@ import * as snd from './sound.js';
 
 const $ = i => document.getElementById(i), stage = $('stage'), canvas = $('game');
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* storage is off: settings last for this visit */ } } };
-const keys = {}; let mouse = null, pad = { aim: false }, paused = false, scale = 1;
+const keys = {}; let mouse = null, stick = null, touch = matchMedia('(pointer: coarse)').matches, pad = { aim: false }, paused = false, scale = 1;
 paint('lily'); paint('poppy'); paint('web'); paint('owl'); use('web'); const ok = init(canvas); if (ok) { use('lily'); show(); } if (!ok) $('hint').textContent = 'Cut needs a browser with WebGL 2.';
 light.onLit = () => { if (!view.flat) snd.play('pane'); }; S.night = record.night; title(); setTimeout(snd.prepare, 50);
-S.calm = store.get('cutCalm') === '1'; let muted = store.get('cutMute') === '1'; snd.mute(muted);
+S.calm = store.get('cutCalm') === '1'; let muted = store.get('cutMute') === '1'; snd.mute(muted); S.easy = store.get('cutEasy') === '1';
 
 // ---- mouse and touch ----
 const at = e => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
-canvas.addEventListener('pointerdown', e => { if (paused || e.button > 0) return; e.preventDefault(); canvas.focus({ preventScroll: true }); snd.start(); const p = at(e); try { canvas.setPointerCapture(e.pointerId); } catch { /* the pointer is already gone */ } mouse = { from: p, p, touch: e.pointerType === 'touch' }; if (S.H.breath >= 1) snd.play('aim'); });
-canvas.addEventListener('pointermove', e => { if (mouse) mouse.p = at(e); });
-canvas.addEventListener('pointercancel', () => { mouse = null; S.aim = null; });
-canvas.addEventListener('pointerup', e => { if (!mouse) return; mouse.p = at(e); const t = mouseAim(); mouse = null; S.aim = null; if (t) slash(...t); });
-canvas.addEventListener('contextmenu', e => e.preventDefault());
+// Touch: the left thumb flies, the right one aims and cuts. Anywhere on the screen counts, also beside the picture.
+const flying = () => !['title', 'intro'].includes(S.mode) || (S.finished && S.dawn && !S.nest), THROW = 46;
+const ring = $('stick'), knob = $('knob'), setRing = () => { ring.classList.toggle('on', !!stick); if (stick) { ring.style.left = stick.x + 'px'; ring.style.top = stick.y + 'px'; knob.style.transform = `translate(${stick.dx * THROW}px,${stick.dy * THROW}px)`; } else { ring.style.left = ring.style.top = knob.style.transform = ''; } };
+const steer = e => { let dx = e.clientX - stick.x, dy = e.clientY - stick.y; const d = Math.hypot(dx, dy); if (d > THROW) { stick.x += dx * (1 - THROW / d); stick.y += dy * (1 - THROW / d); dx *= THROW / d; dy *= THROW / d; } const k = Math.hypot(dx, dy) < 7 ? 0 : 1 / THROW; stick.dx = dx * k; stick.dy = dy * k; setRing(); };
+const letGo = () => { mouse = null; stick = null; S.aim = null; setRing(); };
+document.addEventListener('pointerdown', e => {
+  if (paused || e.button > 0 || e.target.closest('button,#menu')) return; e.preventDefault(); canvas.focus({ preventScroll: true }); snd.start(); touch = e.pointerType === 'touch';
+  if (touch && flying() && e.clientX < innerWidth / 2) { if (!stick) { stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; S.flown = 1; setRing(); } return; }
+  if (mouse) return; const p = at(e); try { e.target.setPointerCapture(e.pointerId); } catch { /* the pointer is already gone */ } mouse = { id: e.pointerId, from: p, p, touch }; if (S.H.breath >= 1) snd.play('aim');
+});
+document.addEventListener('pointermove', e => { if (stick?.id === e.pointerId) steer(e); else if (mouse?.id === e.pointerId) mouse.p = at(e); });
+document.addEventListener('pointercancel', e => { if (stick?.id === e.pointerId) { stick = null; setRing(); } else if (mouse?.id === e.pointerId) { mouse = null; S.aim = null; } });
+document.addEventListener('pointerup', e => { snd.start(); if (stick?.id === e.pointerId) { stick = null; setRing(); return; } if (mouse?.id !== e.pointerId) return; mouse.p = at(e); const t = mouseAim(); mouse = null; S.aim = null; if (t) slash(...t); });
+document.addEventListener('contextmenu', e => { if (!e.target.closest('#menu')) e.preventDefault(); });
 const mouseAim = () => { if (!mouse) return null; if (!mouse.touch) return unproject(...mouse.p); const dx = (mouse.p[0] - mouse.from[0]) * 16 / 9, dy = mouse.p[1] - mouse.from[1], d = Math.hypot(dx, dy); if (d < .02) return null; const L = cl(d * 2100, 130, reachTo(dx, dy)); return [S.H.x + dx / d * L, S.H.y + dy / d * L]; };
 
 // ---- keys and gamepad ----
 const MOVE = { KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd' };
 addEventListener('keydown', e => { if (e.code === 'Escape' || e.code === 'KeyP') { pause(!paused); return; } if (e.code === 'KeyM') { setMute(!muted); return; } if (MOVE[e.code] && !paused) { keys[MOVE[e.code]] = 1; e.preventDefault(); } });
 addEventListener('keyup', e => { if (MOVE[e.code]) keys[MOVE[e.code]] = 0; });
-addEventListener('blur', () => { for (const k in keys) keys[k] = 0; mouse = null; S.aim = null; if (S.mode !== 'title' && !window.__manual) pause(true); });
+addEventListener('blur', () => { for (const k in keys) keys[k] = 0; letGo(); if (S.mode !== 'title' && !window.__manual) pause(true); });
 function readPad() {
   const g = [...(navigator.getGamepads?.() || [])].find(p => p && p.connected); if (!g) return null; const dz = (x, y) => { const m = Math.hypot(x, y); return m < .22 ? [0, 0] : [x, y]; }, L = dz(g.axes[0] || 0, g.axes[1] || 0), Rr = dz(g.axes[2] || 0, g.axes[3] || 0), hold = [0, 5, 7].some(i => g.buttons[i]?.pressed), st = g.buttons[9]?.pressed;
   if (st && !pad.st) pause(!paused); pad.st = st; if (paused) return null; const dir = Rr[0] || Rr[1] ? Rr : L[0] || L[1] ? L : pad.dir || [Math.cos(S.H.a), Math.sin(S.H.a)]; const m = Math.hypot(...dir) || 1, t = [S.H.x + dir[0] / m * reachTo(...dir), S.H.y + dir[1] / m * reachTo(...dir)];
   if (hold) { if (!pad.aim) { snd.start(); if (S.H.breath >= 1) snd.play('aim'); } pad.aim = true; pad.dir = dir; S.aim = t; } else if (pad.aim) { pad.aim = false; S.aim = null; const p = pad.dir, q = Math.hypot(...p) || 1; slash(S.H.x + p[0] / q * reachTo(...p), S.H.y + p[1] / q * reachTo(...p)); } return hold && !(Rr[0] || Rr[1]) ? [0, 0] : L;
 }
-export function input() { const p = readPad(), k = [(keys.r ? 1 : 0) - (keys.l ? 1 : 0), (keys.d ? 1 : 0) - (keys.u ? 1 : 0)]; S.move = p && (p[0] || p[1]) ? p : k; if (mouse) S.aim = mouseAim(); }
+export function input() { const p = readPad(), k = [(keys.r ? 1 : 0) - (keys.l ? 1 : 0), (keys.d ? 1 : 0) - (keys.u ? 1 : 0)]; S.move = p && (p[0] || p[1]) ? p : stick ? [stick.dx, stick.dy] : k; if (mouse) S.aim = mouseAim(); }
 
 // ---- menu ----
+const WINGS = ' The lit segments of your tail are the cuts you have left, your wings are your lives. Coloured wings carry a power, and lose it when they break. Gentle nights are slower and forgive more. Everything you find in them counts just the same.', HOW = { touch: 'Your left thumb flies. Drag with your right thumb to aim, let go to cut.' + WINGS, keys: 'Hold the mouse button to aim, let go to cut. W A S D to fly. With a gamepad: the left stick flies, hold A or the right trigger to aim.' + WINGS };
 const setMute = v => { muted = v; store.set('cutMute', v ? '1' : '0'); snd.mute(v); $('m-sound').textContent = v ? 'Sound off' : 'Sound on'; };
-export function pause(v) { if (S.mode === 'title' && v && !S.finished && !paused && S.letters.length === 0) return; paused = v; $('menu').hidden = !v; stage.classList.toggle('paused', v); snd.hold(v); if (v) { inventory(); nights(); mouse = null; S.aim = null; $('m-go').focus({ preventScroll: true }); } }
+export function pause(v) { if (S.mode === 'title' && v && !S.finished && !paused && S.letters.length === 0) return; paused = v; $('menu').hidden = !v; stage.classList.toggle('paused', v); snd.hold(v); if (v) { inventory(); nights(); letGo(); $('how').textContent = touch ? HOW.touch : HOW.keys; $('m-go').focus({ preventScroll: true }); } }
 setMute(muted); const calm = () => $('m-calm').textContent = S.calm ? 'Screen shake low' : 'Screen shake full'; calm();
+const easy = () => $('m-easy').textContent = S.easy ? 'Gentle nights on' : 'Gentle nights off'; easy(); $('m-easy').onclick = () => { S.easy = !S.easy; store.set('cutEasy', S.easy ? '1' : '0'); easy(); if (S.easy && S.mode !== 'title') S.H.lead = Math.max(S.H.lead || 0, 2); inventory(); };
 $('m-go').onclick = () => pause(false); $('m-sound').onclick = () => setMute(!muted); $('m-calm').onclick = () => { S.calm = !S.calm; store.set('cutCalm', S.calm ? '1' : '0'); calm(); };
 $('m-again').onclick = () => { pause(false); S.finished = false; S.got = []; title(); S.night = record.night; };
 [['m-summer', 'poppy'], ['m-autumn', 'web'], ['m-winter', 'owl'], ['m-dawn', 'dawn']].forEach(([id, n]) => { $(id).onclick = () => { snd.start(); pause(false); S.finished = false; startAt(n); }; });
@@ -55,8 +66,9 @@ function nights() { const box = $('m-night'), n = Math.min(9, record.nights + 1)
 // ---- words ----
 const lostLine = L => { const k = L.boss - 1, cuts = L.boss === 1 ? 'one cut' : L.boss + ' cuts'; return !L.boss ? `${L.season ? L.season + ', wave' : 'Wave'} ${L.wave} of ${L.of}, ${Math.round(L.lit * 100)}% of the lamp lit` : { dawn: k ? `The Snuffer got you, with ${k === 1 ? 'one finger' : k + ' fingers'} left` : 'The Snuffer got you, with only the bell left', poppy: `The mantis got you, with ${cuts} to go`, owl: `The owl got you, with ${cuts} to go`, web: `The spider got you, with ${k || 'no'} legs left`, lily: k ? `The carp got you, with ${L.boss} pieces left` : 'The carp got you, with only its head left' }[L.name]; };
 const found = () => S.got.length ? `New glass: ${S.got.map(k => GLASS[k].name).join(', ').replace(/, ([^,]*)$/, ' and $1')}\n` : '';
-let shown = ''; const touch = matchMedia('(pointer: coarse)').matches;
-function words() { let s = S.say?.s || ''; if (S.mode === 'title') s = S.lost ? `${lostLine(S.lost)}\n${found()}Cut the word to go again` : S.finished ? `${Math.floor(S.time / 60)}:${String(Math.floor(S.time % 60)).padStart(2, '0')} · longest chain ${S.best} · hit ${S.hits === 1 ? 'once' : S.hits + ' times'}\n${S.nest ? 'You are back in the picture, and the lamp is whole' : S.dawn ? 'Fly back into your place in the picture, or stay loose' : ''}\nCut the word to go outside` : S.sky ? `The night is over\n${found()}${S.night > 1 ? `Cut the word for night ${S.night}. It is faster and fuller` : 'Cut the word to go again'}` : S.night > 1 ? `Night ${S.night}\nCut the word to begin` : touch ? 'Drag to aim through the word, let go' : 'Hold the mouse button, aim through the word, let go'; else if (S.mode === 'play' && !S.lamp && S.wave === 0 && S.time < 9 && S.time > 3.6 && !touch) s = 'Fly with W A S D'; if (s !== shown) { shown = s; const h = $('hint'); h.classList.remove('on'); if (s) setTimeout(() => { if (shown === s) { h.textContent = s; h.classList.toggle('home', view.flat === 2); h.classList.add('on'); } }, h.textContent ? 260 : 0); } }
+let shown = '';
+function words() { let s = S.say?.s || ''; if (S.mode === 'title') s = S.lost ? `${lostLine(S.lost)}\n${found()}${S.fails >= 2 && !S.easy ? 'Too fast? Turn on gentle nights in the menu' : 'Cut the word to go again'}` : S.finished ? `${Math.floor(S.time / 60)}:${String(Math.floor(S.time % 60)).padStart(2, '0')} · longest chain ${S.best} · hit ${S.hits === 1 ? 'once' : S.hits + ' times'}\n${S.nest ? 'You are back in the picture, and the lamp is whole' : S.dawn ? 'Fly back into your place in the picture, or stay loose' : ''}\nCut the word to go outside` : S.sky ? `The night is over\n${found()}${S.night > 1 ? `Cut the word for night ${S.night}. It is faster and fuller` : 'Cut the word to go again'}` : S.night > 1 ? `Night ${S.night}\nCut the word to begin` : touch ? 'Drag to aim through the word, let go' : 'Hold the mouse button, aim through the word, let go'; else if (S.mode === 'play' && !S.lamp && S.wave === 0 && S.time < 9 && S.time > 3.6) s = touch ? 'Fly with your left thumb, cut with your right' : 'Fly with W A S D';
+  stage.classList.toggle('thumbs', touch && flying() && !paused); $('stick').classList.toggle('rest', touch && !S.flown && S.mode === 'play' && S.time > 1.2 && !paused); if (s !== shown) { shown = s; const h = $('hint'); h.classList.remove('on'); if (s) setTimeout(() => { if (shown === s) { h.textContent = s; h.classList.toggle('home', view.flat === 2); h.classList.add('on'); } }, h.textContent ? 260 : 0); } }
 
 // The three pieces on offer, each with its words under it.
 const tags = [...$('offers').children]; let tagged = '';

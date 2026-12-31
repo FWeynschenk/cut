@@ -4,6 +4,8 @@ An action game on the outside of a stained glass lamp. You are a glass dragonfly
 
 **Play it at [flwe.nl/cut](https://flwe.nl/cut/).** Working title, early version: a night begins outside a dark house in the rain, and every lamp you relight leaves a window lit for good. A whole night is playable, four lamps for the seasons and a last fight at dawn. After each lamp you cut one of two doors: each shows the lamp behind it and the glass that comes with it, so the order of the lamps changes from night to night. Spring is a pond, with a carp behind the glass. Summer is a poppy field in the wind: with it your cut goes much further, against it hardly at all, and a mantis catches you if you come from the front. Autumn is a wood full of threads: they hold you, and what hangs from them falls when you cut them. Winter is a night where light gives you away to an owl. At dawn you are back at your own lamp, where the Snuffer comes for the last light: a hand made of shadow, that your blade only catches where there is light behind it.
 
+Mouse and keyboard, gamepad and touch all work. On a phone the left thumb flies and the right one aims and cuts. Gentle nights, in the menu, are slower and forgive more; what you find in them counts just the same.
+
     npx serve .
 
 A push to `main` publishes to flwe.nl, without `plan/` and `studies/`.

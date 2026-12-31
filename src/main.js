@@ -56,14 +56,15 @@ function words() { let s = S.say?.s || ''; if (S.mode === 'title') s = S.lost ? 
 // The three pieces on offer, each with its words under it.
 const tags = [...$('offers').children]; let tagged = '';
 function offers() {
-  const key = S.offers.map(o => o.k + o.lv).join(); if (key !== tagged) { tagged = key; tags.forEach((el, i) => { const o = S.offers[i]; el.hidden = !o; if (!o) return; el.replaceChildren(...[['b', o.name], ['span', o.text], ['i', o.pair], ['em', o.over]].filter(x => x[1]).map(([t, x]) => { const n = document.createElement(t); n.textContent = x; return n; })); el.style.setProperty('--c', css(o.k)); }); }
-  const A = S.aim, H = S.H; let best = null, m = 74; for (const o of S.offers) { o.on = false; if (A) { const dx = A[0] - H.x, dy = A[1] - H.y, L = Math.hypot(dx, dy) || 1, k = cl(L, 130, reach()) + 46, u = cl(((o.x - H.x) * dx + (o.y - H.y) * dy) / L, 0, k), d = Math.hypot(H.x + dx / L * u - o.x, H.y + dy / L * u - o.y); if (d < m) { m = d; best = o; } } } if (best) best.on = true;
-  S.offers.forEach((o, i) => { const [u, v] = project(o.x, o.y + 78), e = tags[i].style; e.left = u * 100 + '%'; e.top = v * 100 + '%'; e.opacity = cl(o.t * 3, 0, 1) * (best && best !== o ? .78 : 1); });
+  const key = S.offers.map(o => (o.pic || '') + o.k + o.lv).join(); $('offers').classList.toggle('doors', S.mode === 'doors'); if (key !== tagged) { tagged = key; tags.forEach((el, i) => { const o = S.offers[i]; el.hidden = !o; if (!o) return; el.replaceChildren(...[['b', o.name], ['span', o.text], ['i', o.pair], ['em', o.over]].filter(x => x[1]).map(([t, x]) => { const n = document.createElement(t); n.textContent = x; return n; })); el.style.setProperty('--c', css(o.k)); }); }
+  const A = S.aim, H = S.H; let best = null, m = S.offers[0]?.r || 74; for (const o of S.offers) { o.on = false; if (A) { const dx = A[0] - H.x, dy = A[1] - H.y, L = Math.hypot(dx, dy) || 1, k = cl(L, 130, reach()) + 46, u = cl(((o.x - H.x) * dx + (o.y - H.y) * dy) / L, 0, k), d = o.r ? Math.abs(H.x + dx / L * cl((o.x - H.x) / (dx / L || 1e-6), 0, k) - o.x) : Math.hypot(H.x + dx / L * u - o.x, H.y + dy / L * u - o.y); if (d < m) { m = d; best = o; } } } if (best) best.on = true;
+  S.offers.forEach((o, i) => { const [u, v] = project(o.x, o.ly ?? o.y + 78), e = tags[i].style; e.left = u * 100 + '%'; e.top = v * 100 + '%'; e.opacity = cl(o.t * 3, 0, 1) * (best && best !== o ? .78 : 1); });
 }
 const css = k => `rgb(${GLASS[k].light.map(v => Math.round((v * .75 + .25) * 255))})`;
 // In the menu: what is in your wings now, the safest first.
 function inventory() {
   const H = S.H, out = []; for (const i of ORDER) { const g = H.glass[i]; if (!g) continue; const li = document.createElement('li'), b = document.createElement('b'); b.textContent = GLASS[g.k].name; b.style.color = css(g.k); li.append(b, ` ${GLASS[g.k].say[g.lv - 1]}${H.whole[i] ? '' : '. Broken now'}`); out.push(li); }
+  if (H.lead) { const li = document.createElement('li'), b = document.createElement('b'); b.textContent = 'Lead'; b.style.color = css('lead'); li.append(b, ` ${GLASS.lead.say[H.lead > 1 ? 1 : 0]}`); out.push(li); }
   for (const [a, b, s] of PAIRS) if (H.glass.some(g => g?.k === a) && H.glass.some(g => g?.k === b)) { const li = document.createElement('li'), n = document.createElement('b'); n.textContent = `${GLASS[a].name} and ${GLASS[b].name}`; li.append(n, ` ${s[0].toUpperCase()}${s.slice(1)}`); out.push(li); } $('mine').replaceChildren(...out); $('mine').hidden = !out.length;
 }
 

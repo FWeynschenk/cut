@@ -19,8 +19,10 @@ export const PAIRS = [
   ['amber', 'emerald', 'every bounce lights the glass and costs nothing'],
   ['cobalt', 'violet', 'the echo crosses your cut, and stays there too'],
 ];
-Object.defineProperty(GLASS, 'clear', { value: CLEAR });
-for (const [k, g] of [...Object.entries(GLASS), ['clear', CLEAR]]) { g.pal = pal(g.col); g.light = g.pal[4]; g.gem = facet('M0 -54 L46 -27 L46 27 L0 54 L-46 27 L-46 -27', 8, g.pal, 7 + k.length * 13); }
+// Lead holds a wing together, once.
+const LEAD = { name: 'Lead', say: ['The next hit breaks nothing', 'The next two hits break nothing'], col: '8c98ac b4c0d0 5c687c e0e8f0' };
+Object.defineProperty(GLASS, 'clear', { value: CLEAR }); Object.defineProperty(GLASS, 'lead', { value: LEAD });
+for (const [k, g] of [...Object.entries(GLASS), ['clear', CLEAR], ['lead', LEAD]]) { g.pal = pal(g.col); g.light = g.pal[4]; g.gem = facet('M0 -54 L46 -27 L46 27 L0 54 L-46 27 L-46 -27', 8, g.pal, 7 + k.length * 13); }
 
 // Wings in the order in which they are lost last: the hind wings are the safest.
 export const ORDER = [2, 3, 0, 1];
@@ -33,5 +35,16 @@ export function offer(H) {
   const w = k => (own(k) ? .7 : 1) * (partner(k, H) ? 2.2 : 1) * (first && !out.length && !['ruby', 'cobalt', 'violet', 'opal'].includes(k) ? 0 : 1);
   while (out.length < 3 && pool.length) { const s = pool.map(w), t = s.reduce((a, b) => a + b, 0); let r = Math.random() * t, i = 0; while (i < pool.length - 1 && (r -= s[i]) > 0) i++; out.push(pool.splice(i, 1)[0]); }
   if (full) out[2] = 'clear';
-  return out.map(k => { if (k === 'clear') return { k, lv: 1, slot: 0, name: CLEAR.name, text: CLEAR.say[0], pair: '', over: '' }; const g = own(k), lv = g ? 2 : 1, slot = g ? H.glass.indexOf(g) : ORDER.find(i => !H.glass[i]) ?? ORDER[3], p = partner(k, H); return { k, lv, slot, name: GLASS[k].name + (lv > 1 ? ', stronger' : ''), text: GLASS[k].say[lv - 1], pair: p && lv === 1 ? `With ${GLASS[p[0]].name}, ${p[1]}` : '', over: !g && full ? `Replaces ${GLASS[H.glass[slot].k].name}` : '' }; });
+  return out.map(k => piece(H, k));
+}
+// One piece as it is offered: which wing it goes to, and what it does there.
+function piece(H, k, strong) {
+  const own = q => H.glass.find(g => g?.k === q), full = H.glass.every(Boolean);
+  { if (k === 'clear') return { k, lv: 1, slot: 0, name: CLEAR.name, text: CLEAR.say[0], pair: '', over: '' }; if (k === 'lead') return { k, lv: strong ? 2 : 1, slot: -1, name: LEAD.name, text: LEAD.say[strong ? 1 : 0], pair: '', over: '' }; const g = own(k), lv = g || strong ? 2 : 1, slot = g ? H.glass.indexOf(g) : ORDER.find(i => !H.glass[i]) ?? ORDER[3], p = partner(k, H); return { k, lv, slot, name: GLASS[k].name + (lv > 1 ? ', stronger' : ''), text: GLASS[k].say[lv - 1], pair: p && !g ? `With ${GLASS[p[0]].name}, ${p[1]}` : '', over: !g && full ? `Replaces ${GLASS[H.glass[slot].k].name}` : '' }; }
+}
+// What waits behind a door. The hard one gives more. With four wings full nothing you chose gets thrown out.
+export function gift(H, hard, not) {
+  const own = k => H.glass.find(g => g?.k === k), full = H.glass.every(Boolean), weak = Object.keys(GLASS).filter(k => own(k)?.lv === 1 && k !== not), fresh = Object.keys(GLASS).filter(k => !own(k) && k !== not), any = a => a[Math.random() * a.length | 0];
+  if (full) return piece(H, weak.length && not !== 'lead' ? (hard || Math.random() < .5 ? any(weak) : 'lead') : weak.length ? any(weak) : 'lead', hard);
+  const fit = fresh.filter(k => partner(k, H)); return piece(H, fit.length && Math.random() < .6 ? any(fit) : any(fresh), hard);
 }

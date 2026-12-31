@@ -6,15 +6,18 @@ export const TOP = 78, BOTTOM = 790;                            // where there i
 const AK = 1.5, Y0 = -.035, SC = .885 / PH, KE = .062;          // atlas scale; height, ellipse of the rings
 const wid = y => .5 + .17 * y;
 
-export const view = { cam: 0, zoom: 1, cx: .5, cy: .5, sx: 0, sy: 0 };
+export const view = { cam: 0, zoom: 1, cx: .5, cy: .5, sx: 0, sy: 0, flat: 0 };
+export const FLAT = .00106;                                       // in the hallway nothing is round: height of the screen per unit
 export const wrapD = d => d - Math.round(d / PW) * PW;
 // Surface to screen (0..1) and back.
 export function project(x, y, lift = 0) {
+  if (view.flat) return [(.5 + (x - view.cam) * FLAT * 9 / 16 - view.cx) * view.zoom + .5 + view.sx, (.02 + y * FLAT - view.cy) * view.zoom + .5 + view.sy];
   const th = cl((x - view.cam) / RAD, -1.55, 1.55), c = Math.cos(th), v = Y0 + y * SC + KE * c * (1 + lift), u = .5 + wid(v) * Math.sin(th) * (1 + lift);
   return [(u - view.cx) * view.zoom + .5 + view.sx, (v - view.cy) * view.zoom + .5 + view.sy];
 }
 export function unproject(u, v) {
   u = (u - .5 - view.sx) / view.zoom + view.cx; v = (v - .5 - view.sy) / view.zoom + view.cy;
+  if (view.flat) return [view.cam + (u - .5) / FLAT * 16 / 9, (v - .02) / FLAT];
   const th = Math.asin(cl((u - .5) / wid(v), -.985, .985));
   return [view.cam + th * RAD, (v - Y0 - KE * Math.cos(th)) / SC];
 }
@@ -182,6 +185,7 @@ export function paint(name) {
   panes.forEach((p, i) => { if (p.area) { p.x = ((p.x + sx[i] / p.area) % PW + PW) % PW; p.y = sy[i] / p.area; } });
   return pictures[name] = { name, panes, id: id.canvas, lead: ld.canvas };
 }
+export const pictureOf = name => pictures[name] || paint(name);
 export const use = name => { picture = pictures[name] || paint(name); panes = picture.panes; };
 
 // ---- light ----

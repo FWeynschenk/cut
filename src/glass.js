@@ -11,13 +11,16 @@ export const GLASS = {
   rose:    { name: 'Rose',    say: ['Needles you cut fly back at the enemy', 'They come back as three'], col: 'ff4f9c ff88bc d82878 ffb0d0' },
   onyx:    { name: 'Onyx',    say: ['Cut an enemy as it strikes, and the others stand still', 'They stand still twice as long'], col: '342c4c 4c4068 201a34 ffc840' },
 };
+// Clear glass keeps what you have.
+const CLEAR = { name: 'Clear', say: ['Mends all your wings, and you keep your glass'], col: 'dff4ff ffffff c8e8f4 f4fbff' };
 export const PAIRS = [
   ['ruby', 'cobalt', 'shards that cross your frozen cut become three'],
   ['ruby', 'opal', 'shards look for the next enemy'],
   ['amber', 'emerald', 'every bounce lights the glass and costs nothing'],
   ['cobalt', 'violet', 'the echo crosses your cut, and stays there too'],
 ];
-for (const [k, g] of Object.entries(GLASS)) { g.pal = pal(g.col); g.light = g.pal[4]; g.gem = facet('M0 -54 L46 -27 L46 27 L0 54 L-46 27 L-46 -27', 8, g.pal, 7 + k.length * 13); }
+Object.defineProperty(GLASS, 'clear', { value: CLEAR });
+for (const [k, g] of [...Object.entries(GLASS), ['clear', CLEAR]]) { g.pal = pal(g.col); g.light = g.pal[4]; g.gem = facet('M0 -54 L46 -27 L46 27 L0 54 L-46 27 L-46 -27', 8, g.pal, 7 + k.length * 13); }
 
 // Wings in the order in which they are lost last: the hind wings are the safest.
 export const ORDER = [2, 3, 0, 1];
@@ -29,5 +32,6 @@ export function offer(H) {
   const own = k => H.glass.find(g => g?.k === k), full = H.glass.every(Boolean), first = H.glass.every(g => !g), pool = Object.keys(GLASS).filter(k => (own(k)?.lv || 0) < 2), out = [];
   const w = k => (own(k) ? .7 : 1) * (partner(k, H) ? 2.2 : 1) * (first && !out.length && !['ruby', 'cobalt', 'violet', 'opal'].includes(k) ? 0 : 1);
   while (out.length < 3 && pool.length) { const s = pool.map(w), t = s.reduce((a, b) => a + b, 0); let r = Math.random() * t, i = 0; while (i < pool.length - 1 && (r -= s[i]) > 0) i++; out.push(pool.splice(i, 1)[0]); }
-  return out.map(k => { const g = own(k), lv = g ? 2 : 1, slot = g ? H.glass.indexOf(g) : ORDER.find(i => !H.glass[i]) ?? ORDER[3], p = partner(k, H); return { k, lv, slot, name: GLASS[k].name + (lv > 1 ? ', stronger' : ''), text: GLASS[k].say[lv - 1], pair: p && lv === 1 ? `With ${GLASS[p[0]].name}, ${p[1]}` : '', over: !g && full ? `Replaces ${GLASS[H.glass[slot].k].name}` : '' }; });
+  if (full) out[2] = 'clear';
+  return out.map(k => { if (k === 'clear') return { k, lv: 1, slot: 0, name: CLEAR.name, text: CLEAR.say[0], pair: '', over: '' }; const g = own(k), lv = g ? 2 : 1, slot = g ? H.glass.indexOf(g) : ORDER.find(i => !H.glass[i]) ?? ORDER[3], p = partner(k, H); return { k, lv, slot, name: GLASS[k].name + (lv > 1 ? ', stronger' : ''), text: GLASS[k].say[lv - 1], pair: p && lv === 1 ? `With ${GLASS[p[0]].name}, ${p[1]}` : '', over: !g && full ? `Replaces ${GLASS[H.glass[slot].k].name}` : '' }; });
 }

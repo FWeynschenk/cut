@@ -2,9 +2,12 @@
 import { cl, seeded } from './geom.js';
 let ac, master, music, sfxBus, wet, filt, on = true, timer = 0, next = 0, step = 0, sec = 'title', level = 0, slow = 0, shatter = [];
 const f = m => 440 * Math.pow(2, (m - 69) / 12);
-const CH = { dm: [50, 57, 62, 65], bb: [46, 58, 62, 65], gm: [43, 58, 62, 67], a7: [45, 57, 61, 67], fa: [41, 57, 60, 65], ca: [48, 55, 60, 64], fs: [42, 57, 60, 62], ed: [40, 58, 61, 67] };
-const BARS = ['dm', 'dm', 'bb', 'a7', 'gm', 'dm', 'ed', 'a7', 'fa', 'ca', 'gm', 'fs', 'gm', 'dm', 'a7', 'dm'];
-const TUNE = [[69, 74, 77, 81, 0, 77], [76, 77, 76, 74, 0, 69], [70, 74, 77, 82, 0, 81], [79, 77, 76, 73, 0, 0], [74, 79, 82, 86, 0, 82], [81, 0, 77, 74, 0, 77], [76, 0, 79, 76, 73, 70], [69, 0, 0, 73, 76, 79], [81, 84, 81, 77, 0, 81], [79, 0, 76, 72, 0, 76], [74, 79, 82, 79, 0, 74], [78, 81, 84, 81, 0, 78], [79, 82, 86, 87, 86, 82], [81, 86, 89, 86, 0, 81], [85, 88, 91, 88, 85, 82], [86, 0, 0, 74, 0, 0]];
+const CH = { dm: [50, 57, 62, 65], bb: [46, 58, 62, 65], gm: [43, 58, 62, 67], a7: [45, 57, 61, 67], fa: [41, 57, 60, 65], ca: [48, 55, 60, 64], fs: [42, 57, 60, 62], ed: [40, 58, 61, 67], em: [40, 55, 59, 64], am: [45, 57, 60, 64], b7: [47, 57, 63, 66], cj: [48, 55, 59, 64], gj: [43, 55, 59, 62], dj: [50, 57, 62, 66], fd: [42, 57, 60, 63] };
+let BARS = ['dm', 'dm', 'bb', 'a7', 'gm', 'dm', 'ed', 'a7', 'fa', 'ca', 'gm', 'fs', 'gm', 'dm', 'a7', 'dm'];
+let TUNE = [[69, 74, 77, 81, 0, 77], [76, 77, 76, 74, 0, 69], [70, 74, 77, 82, 0, 81], [79, 77, 76, 73, 0, 0], [74, 79, 82, 86, 0, 82], [81, 0, 77, 74, 0, 77], [76, 0, 79, 76, 73, 70], [69, 0, 0, 73, 76, 79], [81, 84, 81, 77, 0, 81], [79, 0, 76, 72, 0, 76], [74, 79, 82, 79, 0, 74], [78, 81, 84, 81, 0, 78], [79, 82, 86, 87, 86, 82], [81, 86, 89, 86, 0, 81], [85, 88, 91, 88, 85, 82], [86, 0, 0, 74, 0, 0]];
+// Every lamp has its own piece. Autumn walks on tiptoe.
+const SONGS = { lily: [BARS, TUNE], web: [['em', 'em', 'cj', 'b7', 'am', 'em', 'fd', 'b7', 'gj', 'dj', 'am', 'em', 'cj', 'am', 'b7', 'em'], [[71, 0, 76, 0, 79, 78], [76, 0, 0, 71, 0, 67], [72, 0, 76, 0, 79, 83], [81, 78, 75, 0, 71, 0], [72, 0, 76, 0, 81, 79], [79, 0, 78, 76, 0, 71], [72, 0, 75, 78, 0, 81], [83, 0, 81, 78, 75, 71], [74, 0, 79, 0, 83, 81], [81, 0, 78, 74, 0, 69], [72, 0, 76, 81, 0, 84], [83, 0, 79, 76, 0, 71], [84, 0, 83, 79, 0, 76], [81, 0, 79, 76, 0, 72], [75, 0, 78, 81, 83, 87], [88, 0, 0, 76, 0, 0]]] };
+let song = 'lily'; export const tune = k => { song = k; [BARS, TUNE] = SONGS[k]; };
 const major = m => { const p = m % 12; return m + (p === 5 || p === 0 || p === 10 ? 1 : 0); };
 
 // A breaking pane, worked out once: a crack, then a scatter of small bells.
@@ -48,7 +51,7 @@ function pump(until) {
     else {
       const boss = sec === 'boss', L = boss ? 1 : level, dur = (boss ? .136 : .15) * (1 + slow * 1.1);
       if (i % 3 === 0) bass(t, c[0] + (i && bar % 2 ? 7 : 0), .26); else { pizz(t, c[1 + (i % 3 === 1 ? 0 : 1)], .085); pizz(t, c[3], .07); }
-      if (n && L > .25) { bell(t, n - (boss ? 12 : 0), .06 + .05 * L, .55); if (boss) pizz(t, n, .08); } if (boss) { pizz(t, c[0] + (i % 2 ? 12 : 13 - (bar % 2)), .06); if (i === 0) pad(t, c[0], .8, .06); }
+      if (n && L > .25 && song === 'web') { pizz(t, n, .10 + .05 * L); if (L > .6) bell(t, n + 12, .03, .4); } else if (n && L > .25) { bell(t, n - (boss ? 12 : 0), .06 + .05 * L, .55); if (boss) pizz(t, n, .08); } if (boss) { pizz(t, c[0] + (i % 2 ? 12 : 13 - (bar % 2)), .06); if (i === 0) pad(t, c[0], .8, .06); }
       if (L > .1 && (i === 0 || (L > .7 && i === 3))) kick(t, .5); if (L > .4) tick(t, i % 3 ? .05 : .09); if (L > .55 && i === 3) clap(t, .16); if (L > .8 && bar % 4 === 3 && i > 2) clap(t, .08);
       next += dur;
     }
@@ -74,6 +77,9 @@ export const sfx = {
   bounce(o) { const t = T(o), c = chord(); osc('triangle', 300, t, .12, env(t, .002, .12, .25, sfxBus), 900); bell(t, c[2] + 12, .16, .9, sfxBus, .5); },
   still(o) { const t = T(o); osc('sine', 880, t, .9, env(t, .002, .9, .16, sfxBus, .6), 220); bell(t, 86, .16, 2, sfxBus, .9); },
   take(o) { const t = T(o); buffer(shatter[1], t, .25, 1.2); [74, 78, 81, 86, 90, 93].forEach((m, i) => bell(t + .12 + i * .055, m, .14, 1.4, sfxBus, .7)); },
+  snap(o) { const t = T(o), m = 64 + (Math.random() * 5 | 0) * 3; osc('sawtooth', f(m), t, .22, env(t, .001, .2, .10, sfxBus, .3), f(m) * .45); hiss(t, .04, 5200, 3000, .22, 1.5); }, silk(o) { const t = T(o); hiss(t, .4, 2600, 6400, .06, 5, sfxBus, .4); osc('sine', 700, t, .35, env(t, .1, .25, .025, sfxBus, .5), 1300); },
+  stick(o) { const t = T(o); osc('triangle', 420, t, .25, env(t, .002, .25, .22, sfxBus, .2), 170); osc('sine', 97, t, .18, env(t, .002, .18, .4, sfxBus), 60); }, drop(o) { const t = T(o); osc('sine', 1250, t, .3, env(t, .02, .28, .09, sfxBus, .2), 260); hiss(t, .3, 5200, 900, .12, 2); },
+  free(o) { const t = T(o); [79, 83, 86, 91].forEach((m, i) => bell(t + i * .05, m, .12, 1.1, sfxBus, .6)); },
   hurt(o) { const t = T(o); osc('triangle', 260, t, .5, env(t, .003, .5, .5, sfxBus, .3), 55); buffer(shatter[2], t, .4, .7); hiss(t, .2, 900, 300, .4, .8); },
   wake(o) { const t = T(o); bell(t, 57 + (Math.random() * 3 | 0) * 3, .05, .8, sfxBus, .8); }, wing(o) { const t = T(o); [74, 78, 81, 86].forEach((m, i) => bell(t + i * .07, m, .13, 1, sfxBus, .6)); },
   clear(o) { const t = T(o); [62, 69, 74, 78, 81, 86].forEach((m, i) => bell(t + i * .06, m, .13, 1.5, sfxBus, .7)); },

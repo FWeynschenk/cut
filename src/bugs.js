@@ -1,6 +1,6 @@
 // The creatures. Each one is a list of glass parts, posed every frame: [panes, matrix, options].
 // They point along +x, seen from above. Only the enemies have red eyes.
-import { TAU, cl, lerp, pal, pane, path, circ, facet, mirror, mat, mul, xf, seeded, com } from './geom.js';
+import { TAU, cl, lerp, pal, pane, path, circ, facet, mirror, mat, mul, app, xf, seeded, com } from './geom.js';
 
 import { GLASS } from './glass.js';
 
@@ -51,6 +51,17 @@ const A = {
     seg: [...Array(16)].map((_, i) => { const r = seeded(40 + i), dark = i % 5 === 2, warm = i % 3 !== 1, c = dark ? C.ink : warm ? C.koi : C.gold, d = dark ? C.koi : i % 4 === 1 ? C.cream : warm ? C.red : C.koi, q = a => a[r() * a.length | 0]; const S = []; for (const s of [1, -1]) S.push(pane([[-.56, 0], [-.5, -.52 * s], [.06, -.56 * s], [.56, -.40 * s], [.66, 0]], q(c), { rnd: r() }), pane([[-.5, -.52 * s], [-.42, -.96 * s], [.2, -1.0 * s], [.52, -.84 * s], [.56, -.40 * s], [.06, -.56 * s]], q(d), { rnd: r() })); S.push(pane([[-.62, 0], [-.1, -.17], [.5, 0], [-.1, .17]], q(C.gold), { rnd: r() })); return S; }),
   },
 };
+const SP = { plum: pal('3a1850 542870 2a1040'), lilac: pal('7c40f0 a060ff 6428d0'), rust: pal('d83020 ff5a38 b01c18'), jet: pal('341050 481a70 240a3c'), wine: pal('8c1438 b01e40 641030'), sea: pal('186878 2890a0 104c60') };
+Object.assign(A, {
+  spider: { ab: [...oval(-32, 0, 34, 28, 9, SP.plum, 5), P('M-50 0 L-34 -9 L-18 0 L-34 9', SP.rust, { glow: 1.5 })], body: [...oval(6, 0, 19, 16, 4, SP.plum, 3), ...mirror([P(circ(20, -6, 6, 9), C.red, { glow: 1.7 }), P(circ(14, -12, 3.6, 8), C.red, { glow: 1.5 }), P('M22 -4 L38 -7 L34 0', C.gold)])], leg: [seg(5, 4, SP.lilac), seg(4, 1.4, SP.plum)] },
+  dropper: { ab: [...oval(-34, 0, 38, 21, 8, SP.sea, 6), P('M-60 0 L-36 -7 L-12 0 L-36 7', C.gold, { glow: 1.3 })], body: [...oval(6, 0, 18, 14, 4, SP.sea, 4), ...mirror([P(circ(19, -6, 6.5, 9), C.red, { glow: 1.7 }), P('M20 -4 L46 -9 L36 0', C.red, { glow: 1.5 })])], leg: [seg(4.4, 3.6, C.aqua), seg(3.6, 1.2, SP.sea)] },
+  queen: {
+    ab: [...facet(circ(-74, 0, 82, 20, 68), 20, [...SP.jet, ...SP.wine, ...SP.jet], 9)], mark: [P('M-140 0 L-112 -26 L-84 -9 L-84 9 L-112 26', SP.rust, { glow: 1.6 }), P('M-84 -9 L-52 -28 L-24 0 L-52 28 L-84 9', SP.rust, { glow: 1.6 }), ...mirror([P(circ(-60, -46, 9, 10), C.gold, { glow: 1.3 }), P(circ(-96, -44, 7, 10), C.gold, { glow: 1.3 })])],
+    body: [...facet('M44 0 C44 -26 22 -44 -6 -42 C-24 -34 -28 -16 -28 0 C-28 16 -24 34 -6 42 C22 44 44 26 44 0', 9, [...SP.wine, ...SP.jet], 7), ...mirror([P('M-10 -40 L2 -58 L12 -41', C.gold), P('M12 -41 L28 -54 L30 -34', C.gold)])],
+    head: [...facet('M34 -22 C54 -26 68 -14 70 0 C68 14 54 26 34 22', 4, SP.jet, 5), ...mirror([P(circ(58, -9, 9, 12), C.red, { glow: 1.9 }), P(circ(45, -17, 6, 10), C.red, { glow: 1.7 }), P(circ(66, -3, 3.4, 8), C.red, { glow: 1.6 })])], fang: mirror([P('M62 -8 C84 -18 96 -10 98 4 L84 -2 L66 0', C.gold, { glow: 1.2 })]),
+    leg: [seg(9, 12, SP.wine), seg(12, 7, SP.jet), seg(6, 1, C.gold)], joint: [P(circ(0, 0, 11, 10), C.gold, { glow: 1.15 })],
+  },
+});
 const scaled = new Map();
 // segment panes are drawn in unit size; bake sizes so the streaks in the glass keep their scale
 const sized = (ps, sx, sy) => { const k = `${sx | 0},${sy | 0}`; let m = scaled.get(ps); if (!m) scaled.set(ps, m = new Map()); let v = m.get(k); if (!v) m.set(k, v = xf(ps, q => [q[0] * sx, q[1] * sy])); return v; };
@@ -96,7 +107,18 @@ export function figure(e, t) {
     for (const sd of [1, -1]) out.push([W.shell, mul(M, mul(mat(12, 2 * sd, open * .75 * sd, 1, sd), mat(-12, 0))), o]);
     out.push([W.front, mul(M, mat(-wd * 9)), { glow: g * (1 + wd * .8) }]);
   }
+  else if (e.k === 'spider' || e.k === 'dropper') {
+    const W = A[e.k], dr = e.k === 'dropper', wd = e.st === 'wind' ? cl(e.t / .5, 0, 1) : 0, hit = e.st === 'hit' || e.st === 'falling', run = e.job || e.st === 'go' ? 1 : .15, crouch = dr && hit ? .55 : 1 - wd * .22;
+    for (const sd of [1, -1]) for (let i = 0; i < 4; i++) { const a = [.5, 1.05, 1.75, 2.45][i] + (hit ? (dr ? .5 : -.12) : 0) + Math.sin(t * 17 + i * 2.6 + (sd > 0 ? 0 : 1.6) + e.ph) * .15 * run, L = (dr ? 88 : 74) * crouch * (i % 3 ? .92 : 1), h = [8 - i * 6, 9 * sd], f = [h[0] + Math.cos(a) * L, h[1] + Math.sin(a) * sd * L], b = a + (i < 2 ? .5 : -.5) * .9, n = [h[0] + Math.cos(b) * L * .62, h[1] + Math.sin(b) * sd * L * .62], w = p => app(M, p); join(out, W.leg[0], w(h), w(n), { glow: g, lead: 1.4 }); join(out, W.leg[1], w(n), w(f), { glow: g, lead: 1.4 }); }
+    out.push([W.ab, mul(M, mat(0, 0, Math.sin(t * 5 + e.ph) * .06)), { glow: g * (1.05 + wd * .5) }], [W.body, M, { glow: g * (1.05 + wd * .7) }]);
+  }
   return out;
+}
+// The big one stands on eight feet that have their own places in the world.
+export function queenFig(e, t) {
+  const Q = A.queen, out = [], M = mat(e.x, e.y, e.a), g = e.glow ?? 1, wob = Math.sin(t * 2.2) * .03;
+  for (let i = 0; i < 8; i++) { if (!e.legs[i]) continue; const sd = i < 4 ? 1 : -1, h = app(M, [[24, 8, -8, -20][i % 4], 30 * sd]), f = e.feet[i], dx = f[0] - h[0], dy = f[1] - h[1], D = Math.max(20, Math.hypot(dx, dy)), l1 = 112, l2 = 138, c = Math.min(D, l1 + l2 - 4), x = (l1 * l1 - l2 * l2 + c * c) / (2 * c), y = Math.sqrt(Math.max(0, l1 * l1 - x * x)) * (i % 4 < 2 ? 1 : -1) * sd, k = [h[0] + dx / D * x * D / c - dy / D * y, h[1] + dy / D * x * D / c + dx / D * y], n = [lerp(k[0], f[0], .74), lerp(k[1], f[1], .74)], o = { glow: g, lead: 2 }; const q = out.length; join(out, Q.leg[0], h, k, o); join(out, Q.leg[1], k, n, { ...o, glow: g * 1.15 }); join(out, Q.leg[2], n, f, { ...o, glow: g * 1.2 }); out.push([Q.joint, mat(k[0], k[1]), o]); for (let j = q; j < out.length; j++) out[j][3] = i; }
+  out.push([Q.ab, mul(M, mat(0, 0, wob)), { glow: g * .75, lead: 2.4 }], [Q.mark, mul(M, mat(0, 0, wob)), { glow: g * (e.soft ? 1.5 : .85), lead: 2 }], [Q.fang, mul(M, mat((e.open || 0) * 8, 0, 0, 1, 1 + (e.open || 0) * .9)), { glow: g * (1 + (e.open || 0) * 1.4), lead: 1.8 }], [Q.body, M, { glow: g, lead: 2.2 }], [Q.head, M, { glow: g * (1.05 + (e.open || 0) * .6), lead: 2 }]); return out;
 }
 
 export const koiWidth = (i, n) => { const u = i / 15; return 46 * Math.pow(Math.sin(Math.PI * cl(.30 + u * .66, 0, 1)), .8) + 4; };

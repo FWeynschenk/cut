@@ -29,12 +29,79 @@ const bez = (a, b, c, n) => [...Array(n + 1)].map((_, i) => { const t = i / n, u
 const strip = (a, b, step) => { const o = []; for (let i = 0; i < a.length - 1; i += step) { const e = Math.min(a.length - 1, i + step); o.push(a.slice(i, e + 1).concat(b.slice(i, e + 1).reverse())); } return o; };
 const blade = (x, y, tx, ty, bend, w) => { const m = [(x + tx) / 2 + bend, (y + ty) / 2]; return strip(bez([x - w, y], [m[0] - w, m[1]], [tx, ty], 15), bez([x + w, y], [m[0] + w, m[1]], [tx, ty], 15), 5); };
 
-export const panes = [];                                        // {x, y, col, rnd, area, lit, want, at, hot}
-export let idCanvas, leadCanvas;
+const disc = (add, x, y, rs, n, cols, pk) => { rs.forEach((R1, j) => { const R0 = j ? rs[j - 1] : 0, m = j ? n + j * 3 : 5; for (let k = 0; k < m; k++) { const a = k / m * TAU + j * .3, b = (k + 1) / m * TAU + j * .3, q = []; for (let i = 0; i <= 4; i++) { const t = lerp(a, b, i / 4); q.push([x + Math.cos(t) * R1, y + Math.sin(t) * R1]); } if (j) for (let i = 4; i >= 0; i--) { const t = lerp(a, b, i / 4); q.push([x + Math.cos(t) * R0, y + Math.sin(t) * R0]); } else q.push([x, y]); add(q, pk(cols[Math.min(j, cols.length - 1)]), 4); } }); };
+const grid = (nx, ny, y0, dy, r) => { const S = []; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) S.push([(i + (j % 2) * .5 + r() * .5) * PW / nx, y0 + j * dy + r() * dy * .5]); return S; };
+// The pictures. Autumn has a spider in it that will not stay there.
+const SCENES = {
+  lily({ add, at, cells, pk, r }) {
+    const HZ = 452, suns = [675, 2025];
+    const S = []; for (let j = 0; j < 7; j++) for (let i = 0; i < 22; i++) S.push([(i + (j % 2) * .5 + r() * .5) * PW / 22, 36 + j * 64 + r() * 36]);
+    const near = x => Math.min(...suns.map(s => { const d = Math.abs(x - s); return Math.min(d, PW - d); }));
+    cells(S, -40, 520, .66, s => { const w = s[1] + 130 * Math.exp(-((near(s[0]) / 330) ** 2)) - 30; return pk(w < 120 ? O.dusk : w < 200 ? O.dusk.concat(O.lav) : w < 290 ? O.lav.concat(O.rose) : w < 380 ? O.rose.concat(O.sky) : O.sky); });
+    // two suns, one on each side of the picture
+    for (const x of suns) {
+      for (let k = 0; k < 14; k++) { const a = Math.PI + (k + .5) / 14 * Math.PI, w = Math.PI / 28 * .98, r0 = 104, r1 = 168 + (k % 2) * 44; add([[a - w, r0], [a - w * .4, r1], [a, r1 + 12], [a + w * .4, r1], [a + w, r0]].map(([b, q]) => [x + Math.cos(b) * q, HZ + 6 + Math.sin(b) * q]), pk(k % 2 ? O.sun : O.sky), 4.2); }
+      for (let k = 0; k < 9; k++) { const a = Math.PI + k / 9 * Math.PI, b = a + Math.PI / 9, q = []; for (let j = 0; j <= 4; j++) q.push([x + Math.cos(lerp(a, b, j / 4)) * 104, HZ + 6 + Math.sin(lerp(a, b, j / 4)) * 104]); for (let j = 4; j >= 0; j--) q.push([x + Math.cos(lerp(a, b, j / 4)) * 62, HZ + 6 + Math.sin(lerp(a, b, j / 4)) * 62]); add(q, pk(O.sun), 4.2); }
+      for (let k = 0; k < 3; k++) { const a = Math.PI + k / 3 * Math.PI, q = [[x, HZ + 6]]; for (let j = 0; j <= 6; j++) q.push([x + Math.cos(a + j / 18 * Math.PI) * 62, HZ + 6 + Math.sin(a + j / 18 * Math.PI) * 62]); add(q, O.sun[k], 4.2); }
+    }
+    // far hills
+    for (let i = 0; i < 26; i++) { const x0 = i * PW / 26, x1 = (i + 1) * PW / 26, h = x => (26 + 20 * Math.sin(x / PW * TAU * 5) + 13 * Math.sin(x / PW * TAU * 13 + 1)) * cl(near(x) / 190 - .35, .12, 1), q = []; for (let j = 0; j <= 6; j++) { const x = lerp(x0, x1, j / 6); q.push([x, HZ - h(x)]); } add([...q, [x1, HZ + 22], [x0, HZ + 22]], pk(O.hill), 4); }
+    // water, lying in long flat pieces, with the sun in it
+    const V = []; for (let j = 0; j < 9; j++) for (let i = 0; i < 15; i++) V.push([(i + (j % 2) * .5 + r() * .5) * PW / 15, 474 + j * 44 + r() * 20]);
+    cells(V, HZ + 2, 905, .36, s => pk(near(s[0]) < 95 - (s[1] - HZ) * .06 && r() < .75 ? O.glint : s[1] < 540 && r() < .4 ? O.rose.concat(O.water) : s[1] < 650 ? O.water : O.deep));
+    // reeds and irises
+    for (let i = 0; i < 13; i++) {
+      const x = i * PW / 13 + r() * 90, n = 2 + (r() * 3 | 0); if (near(x) < 120) continue;
+      for (let k = 0; k < n; k++) { const h = 180 + r() * 250; for (const q of blade(x + k * 14, 590 + r() * 26, x + (k - n / 2) * 46 + r() * 30, 610 - h, (r() - .5) * 90, 9 + r() * 5)) add(q, pk(r() < .6 ? O.leaf : O.dark), 4.2); }
+      if (i % 2) { const x2 = x + 54, y = 350 + r() * 90; for (const q of blade(x2 - 20, 604, x2, y, -20, 5)) add(q, pk(O.leaf), 4); for (const a of [-2.5, -.6, -1.55, 2.35, .8]) add(at(path('M0 0 C14 -27 48 -27 66 0 C48 25 14 23 0 0'), x2, y, a), pk(a > 0 ? O.iris : O.wist), 4.2); add(circ(x2, y, 9, 10), pk(O.gold), 4); }
+    }
+    // lily pads and lilies
+    for (let i = 0; i < 17; i++) {
+      const x = i * PW / 17 + r() * 60, y = 594 + (i % 3) * 78 + r() * 26, R0 = 72 + r() * 34, n = 9, a0 = r() * TAU;
+      for (let k = 0; k < n - 1; k++) { const a = a0 + k / n * TAU, b = a0 + (k + 1) / n * TAU, q = [[x, y]]; for (let j = 0; j <= 5; j++) { const t = lerp(a, b, j / 5); q.push([x + Math.cos(t) * R0 * 1.2, y + Math.sin(t) * R0 * .43]); } add(q, pk(r() < .75 ? O.leaf : O.dark), 4.2); }
+      if (i % 2 === 0) { const fy = y - 8; for (const [m, L, w] of [[7, 80, 21], [6, 60, 18], [4, 40, 14]]) for (let k = 0; k < m; k++) { const a = -Math.PI + (k + .5) / m * Math.PI; add(at([[0, 0], [L * .3, -w * .8], [L * .55, -w], [L * .82, -w * .65], [L, 0], [L * .82, w * .65], [L * .55, w], [L * .3, w * .8]], x, fy, a), pk(O.petal), 3.8); } add(circ(x, fy - 4, 11, 10), pk(O.gold), 4); }
+    }
+    // wisteria hanging from the top
+    for (let i = 0; i < 12; i++) {
+      const x = i * PW / 12 + r() * 110, L = 110 + r() * 130; if (near(x) < 150) continue;
+      for (const q of blade(x, 20, x + 30 * (r() - .5), 74, 16, 6)) add(q, pk(O.wood), 4);
+      for (let k = 0; k < 5; k++) add(at(path('M0 0 C10 -16 40 -16 58 0 C40 16 10 16 0 0'), x + (r() - .5) * 40, 44 + r() * 26, r() * Math.PI, 1), pk(O.leaf), 3.8);
+      for (let y = 0; y < L; y += 19) { const w = 40 * Math.sin(Math.PI * Math.min(1, (y / L) * .8 + .22)) + 3, m = Math.max(1, Math.round(w / 12)); for (let k = 0; k < m; k++) add(at(path('M0 -13 C11 -12 14 4 0 14 C-14 4 -11 -12 0 -13'), x + (m > 1 ? (k / (m - 1) - .5) * 2 * w : 0) + (r() - .5) * 7, 72 + y + (r() - .5) * 8, (r() - .5) * .7, 1.05), pk(y > L * .72 ? O.wist.slice(9) : O.wist), 3.4); }
+    }
+  },
+  web({ add, at, cells, pk, r, mark }) {
+    const C = { top: pal('5c4a2c 74582c 4a4430'), mid: pal('b8862c d09c38 a87024'), low: pal('f0cc78 f8e0a0 e8b858'), pale: pal('fff0c8 f8e4b0'), rust: pal('a84818 c86820 8c3414 d88830'), deep: pal('5c2814 743418 4c2418'), bark: pal('d8ccb4 c4b8a4 e4d8c0 b0a898'), ink: pal('342824 48342c'), leaf: pal('f0a020 e87818 f8c840 d04c18 c83018'), silk: pal('a8bccc 8ca8bc c8b890 b89c6c 9cb0b8'), dew: pal('ffffff e0f8ff'), sp: pal('3c1c28 582434 281420'), red: pal('e03020 ff5838') };
+    cells(grid(20, 10, 20, 62, r), -40, 660, .8, s => { const w = s[1] + 40 * Math.sin(s[0] / PW * TAU * 2); return pk(w < 130 ? C.top : w < 280 ? C.top.concat(C.mid) : w < 420 ? C.mid : w < 540 ? C.mid.concat(C.low) : C.low); });
+    for (const x of [675, 2025]) disc(add, x, 330, [70, 130, 190], 12, [C.pale, C.pale, C.low], pk);
+    // far trunks, then the ground
+    for (let i = 0; i < 26; i++) { const x = i * PW / 26 + r() * 50, w = 9 + r() * 6; for (const q of blade(x, 640, x + (r() - .5) * 60, 20, 10, w)) add(q, pk(C.mid.concat(C.top)), 3.6); }
+    cells(grid(17, 6, 590, 50, r), 580, 905, .45, s => pk(s[1] < 650 ? C.rust.concat(C.low) : s[1] < 740 ? C.rust : C.deep));
+    // birches
+    const trunks = [330, 1010, 1350, 1690, 2370, 60];
+    for (const x of trunks) { const w = 26 + r() * 14, bend = 26 * (r() - .5), X = y => x + bend * Math.sin(y / 240); for (let y = -10; y < 720;) { const h = 46 + r() * 54, m = 4, q = []; for (let k = 0; k <= m; k++) q.push([X(y + h * k / m) - w * (1 + (y / 720) * .3), y + h * k / m + 6]); for (let k = m; k >= 0; k--) q.push([X(y + h * k / m) + w * (1 + (y / 720) * .3), y + h * k / m - 6]); add(q, pk(C.bark), 4.4); if (r() < .75) { const sd = r() < .5 ? -1 : 1; add([[X(y) + sd * w, y + h * .4], [X(y) + sd * w * .1, y + h * .5], [X(y) + sd * w, y + h * .62]], pk(C.ink), 3.6); } y += h; } }
+    for (const x of trunks) for (let k = 0; k < 5; k++) { const y = 60 + r() * 230, sd = k % 2 ? 1 : -1, L = 110 + r() * 80, a = sd > 0 ? -.3 - r() * .5 : Math.PI + .3 + r() * .5, e = [x + Math.cos(a) * L, y + Math.sin(a) * L]; for (const q of blade(x, y, e[0], e[1], 8, 6)) add(q, pk(C.ink), 3.6); for (let j = 0; j < 6; j++) { const t = .35 + j * .13; add(at(path('M0 0 C10 -18 34 -16 46 0 C34 16 10 18 0 0'), lerp(x, e[0], t), lerp(y, e[1], t), a + (j % 2 ? .9 : -.9) + r() * .4, .9 + r() * .4), pk(C.leaf), 3.8); } }
+    // the webs
+    for (const [cx, cy, R1, n, m] of [[675, 345, 292, 16, 7], [2025, 345, 292, 16, 7], [1520, 470, 130, 11, 4], [180, 480, 130, 11, 4]]) {
+      const rad = k => R1 * (.86 + .2 * Math.abs(Math.sin(k * 2.7 + cx))), pt = (k, j) => { const a = (k % n) / n * TAU + .1, q = j / m; return [cx + Math.cos(a) * rad(k % n) * q ** 1.15, cy + Math.sin(a) * rad(k % n) * q ** 1.15]; };
+      for (let k = 0; k < n; k++) for (let j = 0; j < m; j++) { const A = pt(k, j), B = pt(k + 1, j), D = pt(k + 1, j + 1), E = pt(k, j + 1), mid = (P, Q) => [lerp((P[0] + Q[0]) / 2, cx, .07), lerp((P[1] + Q[1]) / 2, cy, .07)]; if (r() < .07 && j > 2) continue; add(j ? [A, mid(A, B), B, D, mid(D, E), E] : [[cx, cy], D, mid(D, E), E], pk(r() < .72 ? C.silk : C.low.concat(C.mid)), 3); }
+      for (let k = 0; k < n; k++) for (let j = 2; j <= m; j += 2) if (r() < .5) { const p = pt(k, j); add(circ(p[0], p[1] + 3, 6 + r() * 4, 9), pk(C.dew), 3); }
+    }
+    // what lives there
+    for (const x of [675, 2025]) mark('queen', () => { const y = 318; for (const sd of [-1, 1]) for (let k = 0; k < 4; k++) { const a = [-1.05, -.45, .3, .9][k], kx = x + sd * Math.cos(a) * 92, ky = y + Math.sin(a) * 78 - 26, ex = x + sd * Math.cos(a * 1.25) * 160, ey = y + Math.sin(a * 1.25) * 150 + 18; for (const q of blade(x + sd * 14, y - 6, kx, ky, 0, 8)) add(q, pk(C.sp), 3.6); for (const q of blade(kx, ky, ex, ey, sd * 8, 7)) add(q, pk(k % 2 ? C.red : C.sp), 3.6); }
+      for (let k = 0; k < 9; k++) { const a = k / 9 * TAU, b = (k + 1) / 9 * TAU; add([[x, y + 52], [x + Math.cos(a) * 46, y + 52 + Math.sin(a) * 56], [x + Math.cos((a + b) / 2) * 48, y + 52 + Math.sin((a + b) / 2) * 58], [x + Math.cos(b) * 46, y + 52 + Math.sin(b) * 56]], pk(k % 3 ? C.sp : C.red), 4); } add([[x, y + 30], [x + 14, y + 52], [x, y + 78], [x - 14, y + 52]], pk(C.red), 4); add(circ(x, y - 14, 27, 12), pk(C.sp), 4); for (const [ex, ey] of [[-10, -24], [10, -24], [-18, -14], [18, -14]]) add(circ(x + ex, y + ey, 5.5, 8), pk(C.red), 2.6); });
+    for (let i = 0; i < 46; i++) add(at(path('M0 0 C10 -18 34 -16 46 0 C34 16 10 18 0 0'), r() * PW, 660 + r() * 130, r() * TAU, .8 + r() * .6), pk(C.leaf), 3.8);
+  },
+};
+const BORDER = { web: { dark: pal('5a3018 7a4420 40240f'), gold: pal('e0a040 f0c060'), ruby: pal('a04818 c86820 803010'), amber: pal('a04818 c86820') } };
 
-export function paint() {
+export let panes = [];                                        // {x, y, col, rnd, area, lit, want, at, hot}
+export let picture;                                            // the one in use: {name, panes, id, lead}
+const pictures = {};
+
+export function paint(name) {
+  const panes = [];
   const mk = () => { const c = document.createElement('canvas'); c.width = PW * AK; c.height = PH * AK; const g = c.getContext('2d', { willReadFrequently: true }); g.scale(AK, AK); return g; };
-  const id = mk(), ld = mk(), r = seeded(31), pk = a => a[r() * a.length | 0];
+  const id = mk(), ld = mk(), r = seeded(31), B = BORDER[name] || O, pk = a => a[r() * a.length | 0];
   ld.fillStyle = '#000'; ld.fillRect(0, 0, PW, PH); ld.lineJoin = 'round';
   const add = (pts, col, lw = 4.6) => {
     const n = panes.length, c = com(pts); let lo = 1e9, hi = -1e9;
@@ -62,55 +129,24 @@ export function paint() {
       add(w, col(s));
     }
   };
-  const HZ = 452, suns = [675, 2025];
-  const S = []; for (let j = 0; j < 7; j++) for (let i = 0; i < 22; i++) S.push([(i + (j % 2) * .5 + r() * .5) * PW / 22, 36 + j * 64 + r() * 36]);
-  const near = x => Math.min(...suns.map(s => { const d = Math.abs(x - s); return Math.min(d, PW - d); }));
-  cells(S, -40, 520, .66, s => { const w = s[1] + 130 * Math.exp(-((near(s[0]) / 330) ** 2)) - 30; return pk(w < 120 ? O.dusk : w < 200 ? O.dusk.concat(O.lav) : w < 290 ? O.lav.concat(O.rose) : w < 380 ? O.rose.concat(O.sky) : O.sky); });
-  // two suns, one on each side of the picture
-  for (const x of suns) {
-    for (let k = 0; k < 14; k++) { const a = Math.PI + (k + .5) / 14 * Math.PI, w = Math.PI / 28 * .98, r0 = 104, r1 = 168 + (k % 2) * 44; add([[a - w, r0], [a - w * .4, r1], [a, r1 + 12], [a + w * .4, r1], [a + w, r0]].map(([b, q]) => [x + Math.cos(b) * q, HZ + 6 + Math.sin(b) * q]), pk(k % 2 ? O.sun : O.sky), 4.2); }
-    for (let k = 0; k < 9; k++) { const a = Math.PI + k / 9 * Math.PI, b = a + Math.PI / 9, q = []; for (let j = 0; j <= 4; j++) q.push([x + Math.cos(lerp(a, b, j / 4)) * 104, HZ + 6 + Math.sin(lerp(a, b, j / 4)) * 104]); for (let j = 4; j >= 0; j--) q.push([x + Math.cos(lerp(a, b, j / 4)) * 62, HZ + 6 + Math.sin(lerp(a, b, j / 4)) * 62]); add(q, pk(O.sun), 4.2); }
-    for (let k = 0; k < 3; k++) { const a = Math.PI + k / 3 * Math.PI, q = [[x, HZ + 6]]; for (let j = 0; j <= 6; j++) q.push([x + Math.cos(a + j / 18 * Math.PI) * 62, HZ + 6 + Math.sin(a + j / 18 * Math.PI) * 62]); add(q, O.sun[k], 4.2); }
-  }
-  // far hills
-  for (let i = 0; i < 26; i++) { const x0 = i * PW / 26, x1 = (i + 1) * PW / 26, h = x => (26 + 20 * Math.sin(x / PW * TAU * 5) + 13 * Math.sin(x / PW * TAU * 13 + 1)) * cl(near(x) / 190 - .35, .12, 1), q = []; for (let j = 0; j <= 6; j++) { const x = lerp(x0, x1, j / 6); q.push([x, HZ - h(x)]); } add([...q, [x1, HZ + 22], [x0, HZ + 22]], pk(O.hill), 4); }
-  // water, lying in long flat pieces, with the sun in it
-  const V = []; for (let j = 0; j < 9; j++) for (let i = 0; i < 15; i++) V.push([(i + (j % 2) * .5 + r() * .5) * PW / 15, 474 + j * 44 + r() * 20]);
-  cells(V, HZ + 2, 905, .36, s => pk(near(s[0]) < 95 - (s[1] - HZ) * .06 && r() < .75 ? O.glint : s[1] < 540 && r() < .4 ? O.rose.concat(O.water) : s[1] < 650 ? O.water : O.deep));
-  // reeds and irises
-  for (let i = 0; i < 13; i++) {
-    const x = i * PW / 13 + r() * 90, n = 2 + (r() * 3 | 0); if (near(x) < 120) continue;
-    for (let k = 0; k < n; k++) { const h = 180 + r() * 250; for (const q of blade(x + k * 14, 590 + r() * 26, x + (k - n / 2) * 46 + r() * 30, 610 - h, (r() - .5) * 90, 9 + r() * 5)) add(q, pk(r() < .6 ? O.leaf : O.dark), 4.2); }
-    if (i % 2) { const x2 = x + 54, y = 350 + r() * 90; for (const q of blade(x2 - 20, 604, x2, y, -20, 5)) add(q, pk(O.leaf), 4); for (const a of [-2.5, -.6, -1.55, 2.35, .8]) add(at(path('M0 0 C14 -27 48 -27 66 0 C48 25 14 23 0 0'), x2, y, a), pk(a > 0 ? O.iris : O.wist), 4.2); add(circ(x2, y, 9, 10), pk(O.gold), 4); }
-  }
-  // lily pads and lilies
-  for (let i = 0; i < 17; i++) {
-    const x = i * PW / 17 + r() * 60, y = 594 + (i % 3) * 78 + r() * 26, R0 = 72 + r() * 34, n = 9, a0 = r() * TAU;
-    for (let k = 0; k < n - 1; k++) { const a = a0 + k / n * TAU, b = a0 + (k + 1) / n * TAU, q = [[x, y]]; for (let j = 0; j <= 5; j++) { const t = lerp(a, b, j / 5); q.push([x + Math.cos(t) * R0 * 1.2, y + Math.sin(t) * R0 * .43]); } add(q, pk(r() < .75 ? O.leaf : O.dark), 4.2); }
-    if (i % 2 === 0) { const fy = y - 8; for (const [m, L, w] of [[7, 80, 21], [6, 60, 18], [4, 40, 14]]) for (let k = 0; k < m; k++) { const a = -Math.PI + (k + .5) / m * Math.PI; add(at([[0, 0], [L * .3, -w * .8], [L * .55, -w], [L * .82, -w * .65], [L, 0], [L * .82, w * .65], [L * .55, w], [L * .3, w * .8]], x, fy, a), pk(O.petal), 3.8); } add(circ(x, fy - 4, 11, 10), pk(O.gold), 4); }
-  }
-  // wisteria hanging from the top
-  for (let i = 0; i < 12; i++) {
-    const x = i * PW / 12 + r() * 110, L = 110 + r() * 130; if (near(x) < 150) continue;
-    for (const q of blade(x, 20, x + 30 * (r() - .5), 74, 16, 6)) add(q, pk(O.wood), 4);
-    for (let k = 0; k < 5; k++) add(at(path('M0 0 C10 -16 40 -16 58 0 C40 16 10 16 0 0'), x + (r() - .5) * 40, 44 + r() * 26, r() * Math.PI, 1), pk(O.leaf), 3.8);
-    for (let y = 0; y < L; y += 19) { const w = 40 * Math.sin(Math.PI * Math.min(1, (y / L) * .8 + .22)) + 3, m = Math.max(1, Math.round(w / 12)); for (let k = 0; k < m; k++) add(at(path('M0 -13 C11 -12 14 4 0 14 C-14 4 -11 -12 0 -13'), x + (m > 1 ? (k / (m - 1) - .5) * 2 * w : 0) + (r() - .5) * 7, 72 + y + (r() - .5) * 8, (r() - .5) * .7, 1.05), pk(y > L * .72 ? O.wist.slice(9) : O.wist), 3.4); }
-  }
+  const mark = (who, fn) => { const n = panes.length; fn(); for (let i = n; i < panes.length; i++) panes[i].who = who; };
+  SCENES[name]({ add, at, cells, pk, r, mark });
   // borders
   const row = (y, h, n, col, round) => { for (let i = 0; i < n; i++) { const a = i / n * PW, b = (i + 1) / n * PW; add(round ? circ((a + b) / 2, y + h / 2, h * .46, 16) : [[a, y], [b, y], [b, y + h], [a, y + h]], pk(col), 5); } };
-  row(-6, 32, 42, O.dark); row(26, 20, 84, O.gold); row(802, 18, 84, O.gold); row(820, 44, 46, O.ruby.concat(O.amber)); row(824, 36, 23, O.gold, true);
+  row(-6, 32, 42, B.dark); row(26, 20, 84, B.gold); row(802, 18, 84, B.gold); row(820, 44, 46, B.ruby.concat(B.amber)); row(824, 36, 23, B.gold, true);
   // how much of each pane is really visible
   const d = id.getImageData(0, 0, PW * AK, PH * AK).data, W = PW * AK, H = PH * AK, n = panes.length, sx = new Float64Array(n), sy = new Float64Array(n);
   for (let y = 0; y < H; y += 4) for (let x = 0; x < W; x += 4) { const k = (y * W + x) * 4, i = d[k] + d[k + 1] * 256; if (i < n) { const p = panes[i], X = x / AK; p.area++; sx[i] += wrapD(X - p.x); sy[i] += y / AK; } }
   panes.forEach((p, i) => { if (p.area) { p.x = ((p.x + sx[i] / p.area) % PW + PW) % PW; p.y = sy[i] / p.area; } });
-  idCanvas = id.canvas; leadCanvas = ld.canvas;
+  return pictures[name] = { name, panes, id: id.canvas, lead: ld.canvas };
 }
+export const use = name => { picture = pictures[name] || paint(name); panes = picture.panes; };
 
 // ---- light ----
 let total = 1, clock = 0;
 export const light = {
   share: 0, onLit: null,
-  reset(v = 0) { total = 0; for (const p of panes) { p.want = p.lit = v; p.hot = 0; p.at = 0; total += p.area; } this.share = v; },
+  reset(v = 0) { total = 0; for (const p of panes) { p.hole = 0; p.want = p.lit = v; p.hot = 0; p.at = 0; total += p.area; } this.share = v; },
   // Light everything within r of a point, pane by pane from the middle out.
   add(x, y, r, speed = 850) { let n = 0; for (const p of panes) { if (!p.area) continue; const d = Math.hypot(wrapD(p.x - x), p.y - y); if (d < r && !p.want) { p.want = 1; p.at = clock + d / speed + p.rnd * .13; n++; } } return n; },
   flash(x, y, r, v) { for (const p of panes) { const d = Math.hypot(wrapD(p.x - x), p.y - y); if (d < r) p.hot = Math.max(p.hot, v * (1 - d / r)); } },
@@ -120,6 +156,7 @@ export const light = {
   sweep(x, dir, limit) { for (const p of panes) if (p.want && wrapD(p.x - x) * dir < limit + p.rnd * 90) { p.want = 0; p.at = clock; } },
   nearest(x, y) { let b = null, m = 1e9; for (const p of panes) if (p.want && p.area > 40 && p.y > TOP + 20 && p.y < BOTTOM - 20) { const d = Math.hypot(wrapD(p.x - x), p.y - y); if (d < m) { m = d; b = p; } } return b; },
   around(x, y, r) { let a = 0, l = 0; for (const p of panes) if (Math.hypot(wrapD(p.x - x), p.y - y) < r) { a += p.area; l += p.want * p.area; } return a ? l / a : 0; },
+  who: w => panes.filter(p => p.who === w),
   save: () => panes.map(p => p.want), load(s) { panes.forEach((p, i) => { p.want = s[i]; p.at = clock + p.rnd * .5; }); },
-  step(dt) { clock += dt; let l = 0; for (const p of panes) { if (p.at <= clock) { const up = p.want > p.lit; if (up && p.lit < .02) { p.hot = Math.max(p.hot, .8); this.onLit?.(p); } p.lit += (p.want - p.lit) * Math.min(1, dt * (up ? 11 : 5)); if (p.lit < .004) p.lit = 0; } p.hot *= Math.exp(-dt * 3.2); l += p.lit * p.area; } this.share = l / total; },
+  step(dt) { clock += dt; let l = 0; for (const p of panes) { if (p.hole) p.want = 0; if (p.at <= clock) { const up = p.want > p.lit; if (up && p.lit < .02) { p.hot = Math.max(p.hot, .8); this.onLit?.(p); } p.lit += (p.want - p.lit) * Math.min(1, dt * (up ? 11 : 5)); if (p.lit < .004) p.lit = 0; } p.hot *= Math.exp(-dt * 3.2); l += p.lit * p.area; } this.share = l / total; },
 };

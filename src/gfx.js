@@ -1,6 +1,6 @@
 // Everything on screen: the lamp in its room, the loose glass in front of it, and the glow.
 import { R, tris } from './geom.js';
-import { PW, PH, RAD, panes, idCanvas, leadCanvas, view, light } from './lamp.js';
+import { PW, PH, RAD, panes, picture, view, light } from './lamp.js';
 
 let gl, canvas, bg, glass, down, upS, final, texId, texLead, texCol, texLit, litData, vao, buf, scene, bloom = [], hdr;
 const CAP = 180000, F = 13, data = new Float32Array(CAP * F); let nv = 0;
@@ -50,7 +50,7 @@ void main(){ vec2 u=vec2(uv.x,1.-uv.y); u=(u-.5-sh)/V.y+V.zw; float cam=V.x,w=wi
       // the surface of the glass: every pane tilts a little, so the window breaks up in it
       vec2 tilt=vec2(fract(pcol.a*17.3),fract(pcol.a*41.7))-.5; vec2 grd=vec2(dFdx(rl),dFdy(rl)); vec2 rp=vec2((s+.60)/.17,(u.y-.36)/.27)+tilt*vec2(.75,.55)+(rl-.5)*vec2(.28,.16); vec3 refl=windowLight(rp)*.30+vec3(.10,.14,.22)*.10*pow(1.-ct,2.); c+=refl*(1.-.5*lit);
       vec2 e=vec2(2.2/PW,2.2/PH); float gx=textureLod(D,a+vec2(e.x,0),1.).r-textureLod(D,a-vec2(e.x,0),1.).r,gy=textureLod(D,a+vec2(0,e.y),1.).r-textureLod(D,a-vec2(0,e.y),1.).r; vec3 N=normalize(vec3(-gx,-gy,.55)); vec3 metal=vec3(.026,.018,.013)+vec3(.42,.26,.14)*(pow(max(0.,dot(N,normalize(vec3(-.6,-.6,.5)))),9.)*vec3(.30,.45,.8)*.55)+(bulb*.10+burst*.25)*vec3(.8,.42,.18)+spill*vec3(.55,.36,.22)*(.35+max(0.,-gy));
-      c=mix(c,metal,le); }
+      c*=1.-.93*lt.b; c=mix(c,metal,le); }
     else if(q.y>=866.){ float z=(q.y-866.)/26.; if(z<1.){ float p=1.-abs(z-.4)*1.5; c=vec3(.050,.034,.022)*(.4+p)+vec3(.10,.14,.24)*pow(max(0.,p),8.)*.8*smoothstep(-.1,-.7,s)+vec3(1.,.55,.22)*share*.10*p*ct+vec3(.30,.17,.08)*pow(max(0.,p),5.)*.35*ct; }
       else if(z<3.6){ float sw=.10*sin(t*1.3+floor(q.x/27.)*.35); float k=fract(q.x/27.)-.5; vec2 bd=vec2(k*27.*ct+sw*z*3.,(z-2.15)*20.); float d=length(bd); float th1=smoothstep(1.6,.6,abs(bd.x))*step(z,2.)*.5; c=mix(c,vec3(.12,.07,.04),th1); vec3 bc=mix(vec3(.75,.30,.07),vec3(.12,.42,.36),step(.5,fract(floor(q.x/27.)*.5))); float hl=smoothstep(8.,0.,length(bd-vec2(-3.,-3.5))); vec3 bead=bc*(.10+share*.85*smoothstep(11.,-3.,bd.y+5.))+vec3(.35,.42,.55)*hl*.35; c=mix(c,bead,smoothstep(10.2,8.8,d)*smoothstep(0.,.25,ct)); c+=bc*share*.10*exp(-d*.06)*ct; } }
   }
@@ -91,15 +91,23 @@ function resize(w, h) {
   bloom = []; for (let i = 0; i < 6; i++) { w = Math.max(2, w >> 1); h = Math.max(2, h >> 1); bloom.push(target(w, h)); }
 }
 
+// The picture in use goes to the graphics card, once.
+const shown = {};
+export function show() {
+  let t = shown[picture.name]; if (!t) {
+    t = shown[picture.name] = {}; t.id = texture(gl.NEAREST); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, picture.id);
+    t.lead = texture(gl.LINEAR_MIPMAP_LINEAR, gl.REPEAT); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, picture.lead); gl.generateMipmap(gl.TEXTURE_2D); const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an) gl.texParameteri(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 4);
+    const rows = Math.ceil(panes.length / 64), d = new Uint8Array(64 * rows * 4); panes.forEach((p, i) => d.set([...p.col.map(v => v * 255), p.rnd * 255], i * 4)); t.col = texture(gl.NEAREST); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 64, rows, 0, gl.RGBA, gl.UNSIGNED_BYTE, d);
+    t.data = new Uint8Array(64 * rows * 4); t.data.rows = rows; t.lit = texture(gl.NEAREST); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 64, rows, 0, gl.RGBA, gl.UNSIGNED_BYTE, t.data); picture.id.width = picture.lead.width = 0;
+  }
+  texId = t.id; texLead = t.lead; texCol = t.col; texLit = t.lit; litData = t.data;
+}
 export function init(c) {
   canvas = c; gl = c.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!window.__keep }); if (!gl) return false;
   hdr = !!gl.getExtension('EXT_color_buffer_float') || !!gl.getExtension('EXT_color_buffer_half_float');
   bg = program(FULL, BG); glass = program(GV, GF); down = program(FULL, DOWN); upS = program(FULL, UP); final = program(FULL, FIN);
   gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
-  texId = texture(gl.NEAREST); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, idCanvas);
-  texLead = texture(gl.LINEAR_MIPMAP_LINEAR, gl.REPEAT); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, leadCanvas); gl.generateMipmap(gl.TEXTURE_2D); const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an) gl.texParameteri(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 4);
-  const rows = Math.ceil(panes.length / 64), d = new Uint8Array(64 * rows * 4); panes.forEach((p, i) => d.set([...p.col.map(v => v * 255), p.rnd * 255], i * 4)); texCol = texture(gl.NEAREST); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 64, rows, 0, gl.RGBA, gl.UNSIGNED_BYTE, d);
-  litData = new Uint8Array(64 * rows * 4); litData.rows = rows; texLit = texture(gl.NEAREST); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 64, rows, 0, gl.RGBA, gl.UNSIGNED_BYTE, litData);
+  show();
   vao = gl.createVertexArray(); gl.bindVertexArray(vao); buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW); [[3, 0], [2, 3], [4, 5], [4, 9]].forEach(([n, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, F * 4, o * 4); }); gl.bindVertexArray(null);
   return true;
 }
@@ -139,7 +147,7 @@ const tri = () => gl.drawArrays(gl.TRIANGLES, 0, 3);
 export function render(hero = [.5, .5]) {
   const w = canvas.width, h = canvas.height; if (!scene || scene.w !== w || scene.h !== h) resize(w, h);
   const s = fx.shake, sh = [R(-s, s) / 1280 + view.sx, R(-s, s) / 720 + view.sy], V = [view.cam, view.zoom, view.cx, view.cy];
-  panes.forEach((p, i) => { litData[i * 4] = Math.min(255, p.lit * 255); litData[i * 4 + 1] = Math.min(255, p.hot * 127); }); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texLit); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 64, litData.rows, gl.RGBA, gl.UNSIGNED_BYTE, litData);
+  panes.forEach((p, i) => { litData[i * 4] = Math.min(255, p.lit * 255); litData[i * 4 + 1] = Math.min(255, p.hot * 127); litData[i * 4 + 2] = p.hole ? 255 : 0; }); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texLit); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 64, litData.rows, gl.RGBA, gl.UNSIGNED_BYTE, litData);
   gl.bindFramebuffer(gl.FRAMEBUFFER, scene.ms); gl.viewport(0, 0, w, h); gl.disable(gl.BLEND); gl.bindVertexArray(null); gl.useProgram(bg.p);
   bind(bg, 0, 'I', texId); bind(bg, 1, 'D', texLead); bind(bg, 2, 'C', texCol); bind(bg, 3, 'E', texLit); gl.uniform4f(bg.u('V'), ...V); gl.uniform2f(bg.u('sh'), ...sh); gl.uniform1f(bg.u('t'), fx.t % 1000); gl.uniform1f(bg.u('share'), light.share); gl.uniform1f(bg.u('gain'), fx.gain); gl.uniform1f(bg.u('calm'), fx.calm);
   gl.uniform1i(bg.u('nl'), lamps.length); gl.uniform1i(bg.u('ns'), shades.length); if (lamps.length) { gl.uniform4fv(bg.u('L[0]'), lamps.flatMap(l => l.slice(0, 4))); gl.uniform4fv(bg.u('K[0]'), lamps.flatMap(l => l.slice(4))); } if (shades.length) gl.uniform4fv(bg.u('S[0]'), shades.flat()); tri();

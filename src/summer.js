@@ -14,7 +14,7 @@ const count = k => { G.n[k] = (G.n[k] || 0) + 1; }, tell = (k, s, t = 3.2) => { 
 export const windReach = (dx, dy) => { const c = dx / (Math.hypot(dx, dy) || 1) * G.wind; return 1 + c * (c > 0 ? .8 : .5); };
 const PUSH = { hornet: 210, moth: 170, midge: 130, wasp: 90, hopper: 40, beetle: 12, nest: 0 };
 
-function windStep(dt) {
+export function windStep(dt) {
   G.t += dt; const on = (S.mode === 'play' || S.mode === 'boss') && !S.over;
   if (G.force > 0) { G.force -= dt; G.st = 'blow'; G.t = 1.6; } else if (!on) { G.st = 'calm'; G.t = 0; }
   else if (G.st === 'calm' && G.t > 3.4) { G.st = 'tell'; G.t = 0; G.dir = Math.random() < .7 ? -G.dir : G.dir; play('gust'); }
@@ -103,9 +103,12 @@ export function fieldStep(dt) { if (S.still > 0) return; windStep(dt); for (cons
 // ---- drawing ----
 const PETAL = [0, 1, 2].map(i => [pane(path('M-13 2 C-12 -9 -3 -15 5 -13 L8 -8 L13 -9 C18 -2 15 8 8 12 C0 15 -10 11 -13 2'), pal('b01c1c c42420 98141c')[i * 3 + 1])]);
 export function shadeField() { const Q = G.boss; if (Q?.st === 'crouch') { shadeAt(Q.to[0], 640, 190 * (.5 + .5 * Q.warn || .5), .8); } }
+export function drawGust(t) { const w = G.wind, a = Math.abs(w);
+  if (a > .08) for (let i = 0; i < 16; i++) { const v = 1500 + (i * 137) % 500, x = ((t * v * Math.sign(w) + i * 431) % 1900 + 1900) % 1900 - 950 + view.cam, y = 90 + (i * 197) % 690, L = (190 + (i * 53) % 160) * Math.sign(w), b = Math.sin(t * 3 + i) * 12; streak([[x - L, y, .4, 0], [x - L * .5, y + b, 2.8, a * .7], [x, y, .5, a * .7]], [.92, 1, .82], 1.1); }
+}
 export function drawField(t) {
   const w = G.wind, a = Math.abs(w); G.petals.forEach((p, i) => { const m = mat(p.x, p.y, p.a, p.s, p.s * (.45 + .55 * Math.abs(Math.sin(t * 2.2 * p.v + p.p)))); drawPanes(PETAL[i % 3], m, { glow: .3 + .22 * a, alpha: .85, lead: 1.4, lift: .03 }); });
-  if (a > .08) for (let i = 0; i < 16; i++) { const v = 1500 + (i * 137) % 500, x = ((t * v * Math.sign(w) + i * 431) % 1900 + 1900) % 1900 - 950 + view.cam, y = 90 + (i * 197) % 690, L = (190 + (i * 53) % 160) * Math.sign(w), b = Math.sin(t * 3 + i) * 12; streak([[x - L, y, .4, 0], [x - L * .5, y + b, 2.8, a * .7], [x, y, .5, a * .7]], [.92, 1, .82], 1.1); }
+  drawGust(t);
   for (const p of G.pods) { const u = ease(cl(p.t * 2, 0, 1)); if (u <= 0) continue; const [x, y0] = head(p), y = lerp(860, y0, u), q = [...Array(8)].map((_, i) => { const s = i / 7; return [lerp(p.x, x, s * s), lerp(860, y + 30, s)]; }); for (const [wd, c, g] of [[13, DARK, 1], [5, STEM, 1]]) for (let i = 0; i < 7; i++) ribbon(...q[i], ...q[i + 1], wd, c, g, .4, .014, .95); lampAt(x, y, 120, [1, .84, .4], .4, .8); const m = mat(x, y, w * .3, p.s * u); contour(POD, m, 15, DARK, 1, .4, .02); contour(POD, m, 3.4, [1, .84, .4], 1.3, .62, .02); drawPanes(POD, m, { glow: .95, lead: 1.8 }); }
   const Q = G.boss; if (!Q) return; const wd = Q.st === 'cock' ? cl(Q.t / .5, 0, 1) : Q.st === 'crouch' ? Q.warn : 0, hot = .5 + .5 * Math.sin(t * 46), soft = Q.st === 'stuck' || Q.st === 'stun' || Q.st === 'gale';
   lampAt(Q.x, Q.y - 70, 270, soft ? [1, .8, .4] : [1, .4, .2], .3 + wd * .3 + Q.hurt * .5, .85);

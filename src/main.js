@@ -8,6 +8,7 @@ import { W } from './autumn.js';
 import { N } from './winter.js';
 import { G } from './summer.js';
 import { Z } from './dawn.js';
+import { nightName, F } from './nights.js';
 import { record, setNight, collection } from './house.js';
 import * as snd from './sound.js';
 
@@ -61,13 +62,13 @@ $('m-full').onclick = async () => { try { document.fullscreenElement ? await doc
 $('pause').onclick = () => pause(true);
 
 // Every night you have won opens the next one.
-function nights() { const box = $('m-night'), n = Math.min(9, record.nights + 1); box.hidden = n < 2; box.replaceChildren(Object.assign(document.createElement('span'), { textContent: 'Night' }), ...[...Array(n)].map((_, i) => { const b = document.createElement('button'); b.textContent = i + 1; b.setAttribute('aria-pressed', S.night === i + 1); b.onclick = () => { setNight(i + 1); pause(false); S.finished = false; S.got = []; title(); S.night = i + 1; }; return b; })); }
+function nights() { const box = $('m-night'), n = Math.min(9, record.nights + 1); box.hidden = n < 2; box.replaceChildren(Object.assign(document.createElement('span'), { textContent: 'Night' }), ...[...Array(n)].map((_, i) => { const b = document.createElement('button'); b.textContent = i + 1; b.setAttribute('aria-pressed', S.night === i + 1); b.onclick = () => { setNight(i + 1); pause(false); S.finished = false; S.got = []; title(); S.night = i + 1; }; return b; }), Object.assign(document.createElement('span'), { id: 'm-rule', textContent: nightName(S.night) })); }
 
 // ---- words ----
 const lostLine = L => { const k = L.boss - 1, cuts = L.boss === 1 ? 'one cut' : L.boss + ' cuts'; return !L.boss ? `${L.season ? L.season + ', wave' : 'Wave'} ${L.wave} of ${L.of}, ${Math.round(L.lit * 100)}% of the lamp lit` : { dawn: k ? `The Snuffer got you, with ${k === 1 ? 'one finger' : k + ' fingers'} left` : 'The Snuffer got you, with only the bell left', poppy: `The mantis got you, with ${cuts} to go`, owl: `The owl got you, with ${cuts} to go`, web: `The spider got you, with ${k || 'no'} legs left`, lily: k ? `The carp got you, with ${L.boss} pieces left` : 'The carp got you, with only its head left' }[L.name]; };
 const found = () => S.got.length ? `New glass: ${S.got.map(k => GLASS[k].name).join(', ').replace(/, ([^,]*)$/, ' and $1')}\n` : '';
 let shown = '';
-function words() { let s = S.say?.s || ''; if (S.mode === 'title') s = S.lost ? `${lostLine(S.lost)}\n${found()}${S.fails >= 2 && !S.easy ? 'Too fast? Turn on gentle nights in the menu' : 'Cut the word to go again'}` : S.finished ? `${Math.floor(S.time / 60)}:${String(Math.floor(S.time % 60)).padStart(2, '0')} · longest chain ${S.best} · hit ${S.hits === 1 ? 'once' : S.hits + ' times'}\n${S.nest ? 'You are back in the picture, and the lamp is whole' : S.dawn ? 'Fly back into your place in the picture, or stay loose' : ''}\nCut the word to go outside` : S.sky ? `The night is over\n${found()}${S.night > 1 ? `Cut the word for night ${S.night}. It is faster and fuller` : 'Cut the word to go again'}` : S.night > 1 ? `Night ${S.night}\nCut the word to begin` : touch ? 'Drag to aim through the word, let go' : 'Hold the mouse button, aim through the word, let go'; else if (S.mode === 'play' && !S.lamp && S.wave === 0 && S.time < 9 && S.time > 3.6) s = touch ? 'Fly with your left thumb, cut with your right' : 'Fly with W A S D';
+function words() { let s = S.say?.s || ''; if (S.mode === 'title') s = S.lost ? `${lostLine(S.lost)}\n${found()}${S.fails >= 2 && !S.easy ? 'Too fast? Turn on gentle nights in the menu' : 'Cut the word to go again'}` : S.finished ? `${Math.floor(S.time / 60)}:${String(Math.floor(S.time % 60)).padStart(2, '0')} · longest chain ${S.best} · hit ${S.hits === 1 ? 'once' : S.hits + ' times'}\n${S.nest ? 'You are back in the picture, and the lamp is whole' : S.dawn ? 'Fly back into your place in the picture, or stay loose' : ''}\nCut the word to go outside` : S.sky ? `The night is over\n${found()}${S.night > 1 ? `Cut the word for night ${S.night}: ${nightName(S.night)}` : 'Cut the word to go again'}` : S.night > 1 ? `Night ${S.night}: ${nightName(S.night)}\nCut the word to begin` : touch ? 'Drag to aim through the word, let go' : 'Hold the mouse button, aim through the word, let go'; else if (S.mode === 'play' && !S.lamp && S.wave === 0 && S.time < 9 && S.time > 3.6) s = touch ? 'Fly with your left thumb, cut with your right' : 'Fly with W A S D';
   stage.classList.toggle('thumbs', touch && flying() && !paused); $('stick').classList.toggle('rest', touch && !S.flown && S.mode === 'play' && S.time > 1.2 && !paused); if (s !== shown) { shown = s; const h = $('hint'); h.classList.remove('on'); if (s) setTimeout(() => { if (shown === s) { h.textContent = s; h.classList.toggle('home', view.flat === 2); h.classList.add('on'); } }, h.textContent ? 260 : 0); } }
 
 // The three pieces on offer, each with its words under it.
@@ -94,4 +95,4 @@ const size = () => { const w = Math.round(cl(canvas.clientWidth * Math.min(2, de
 let last = 0, avg = 14, calmT = 0;
 function frame(t) { if (window.__manual) return; requestAnimationFrame(frame); const raw = t - last; last = t; if (raw < 120) avg += (raw - avg) * .04; calmT += raw; if (avg > 21 && scale > .5 && calmT > 900) { scale = Math.max(.5, scale - .12); calmT = 0; avg = 15; size(); } if (paused) readPad(); else input(); if (paused) return; step(Math.min(.033, raw / 1000)); offers(); draw(); words(); }
 if (ok) requestAnimationFrame(frame);
-if (window.__manual) window.cut = { S, step, draw, slash, input, words, offers, pause, title, startWave, light, view, project, fx, stats, snd, use, show, startAt, record, W, N, G, Z };
+if (window.__manual) window.cut = { S, step, draw, slash, input, words, offers, pause, title, startWave, light, view, project, fx, stats, snd, use, show, startAt, record, W, N, G, Z, F };

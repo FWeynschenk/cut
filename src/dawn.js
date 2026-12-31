@@ -102,4 +102,4 @@ export function drawDawn(t) {
   edge(b, ec, free ? 2.4 : 1.25 + wd * 1.3, .035); put(b, { lift: .035 });
   const [u] = project(B.x, 400); if ((u < .02 || u > .98) && B.st !== 'come' && B.st !== 'hover') { const sd = Math.sign(B.x - view.cam), X = view.cam + sd * 740; for (const k of [0, 34]) for (const v of [-40, 40]) streak([[X - sd * (k + 26), 420 + v, 1, .9], [X - sd * k, 420, 9, .9]], free ? GOLD : FOE, 2.1); }
 }
-const ring = (x, y, r, ry, w) => { ry ||= r; for (let i = 0; i < 36; i++) { const p = i / 36 * TAU, v = (i + 1) / 36 * TAU, q = [x + Math.cos(p) * r, y + Math.sin(p) * ry, x + Math.cos(v) * r, y + Math.sin(v) * ry]; ribbon(...q, 13, DARK, 1, .4, .02, .4 + .5 * w); ribbon(...q, 5, FOE, 1.3 + 1.6 * w, .55, .02, .5 + .5 * w); } };
+export const ring = (x, y, r, ry, w) => { ry ||= r; for (let i = 0; i < 36; i++) { const p = i / 36 * TAU, v = (i + 1) / 36 * TAU, q = [x + Math.cos(p) * r, y + Math.sin(p) * ry, x + Math.cos(v) * r, y + Math.sin(v) * ry]; ribbon(...q, 13, DARK, 1, .4, .02, .4 + .5 * w); ribbon(...q, 5, FOE, 1.3 + 1.6 * w, .55, .02, .5 + .5 * w); } };

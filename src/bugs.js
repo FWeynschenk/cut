@@ -73,6 +73,19 @@ Object.assign(A, {
     claw: [...[-1, 0, 1].map(k => P([[k * 13 - 6, 0], [k * 13 + 6, 0], [k * 17 + 4, 20], [k * 20, 36], [k * 17 - 5, 20]], C.gold, { glow: 1.2 }))],
     head: [...facet('M-58 -72 C-60 -40 -34 -14 0 -8 C34 -14 60 -40 58 -72 C50 -98 24 -104 0 -98 C-24 -104 -50 -98 -58 -72', 12, [...ICE.cream, ...ICE.down], 8), ...[-1, 1].flatMap(s => [...facet(circ(s * 27, -56, 28, 14), 7, ICE.down, 3 + s), P([[s * 8, -84], [s * 50, -122], [s * 58, -80], [s * 34, -88]], ICE.dusk), P(circ(s * 26, -56, 17, 14), pal('ffa818 ffc840'), { glow: 1.75 }), P(circ(s * 25, -56, 7.5, 10), [.03, .02, .04], { glow: .1 })]), P([[-9, -52], [9, -52], [0, -20]], C.gold, { glow: 1.3 })] },
 });
+const MA = { leaf: pal('9cd030 b8e84c 80b424'), pale: pal('d0f078 e0f8a0 b8e05c'), deep: pal('4c8420 60981c 3c6c1c'), gold: pal('ffc830 ffdc60 f0a820'), tan: pal('d8a848 b88430 ecc878') };
+export const POD = [...facet('M-26 -18 C-34 2 -24 30 0 34 C24 30 34 2 26 -18 C14 -26 -14 -26 -26 -18', 7, [...MA.tan, ...MA.gold], 6), ...[-2, -1, 0, 1, 2].map(k => P([[k * 11 - 6, -20], [k * 11 + 6, -20], [k * 14 + 5, -34], [k * 14 - 5, -34]], MA.pale))];
+Object.assign(A, {
+  hopper: { body: [...facet('M34 0 C30 -13 6 -15 -20 -10 C-44 -8 -62 -4 -70 0 C-62 4 -44 8 -20 10 C6 15 30 13 34 0', 8, [...MA.leaf, ...MA.deep], 5), ...mirror([P('M4 -8 C-20 -18 -56 -16 -78 -6 C-56 -2 -20 -1 4 -2', MA.tan)])], head: [P('M30 -11 L44 -9 L50 0 L44 9 L30 11', MA.leaf), ...mirror([P(circ(38, -10, 7, 10), C.red, { glow: 1.6 }), P([[44, -5], [66, -20], [82, -22], [66, -15]], MA.gold)])], thigh: seg(10, 5, MA.leaf), shin: seg(4, 1.4, MA.gold), leg: seg(3.4, 1.2, MA.deep) },
+  hornet: { wing: wing('M0 -2 C14 -14 46 -20 66 -12 C72 -6 66 2 54 6 C34 11 12 7 0 3', 5, [MA.gold, C.pearl, C.pearl], 4), body: [...oval(0, 0, 15, 12, 4, pal('e07010 ff9020 b85008'), 3), P(circ(17, 0, 10, 10), MA.gold), ...mirror([P(circ(21, -7, 6, 9), C.red, { glow: 1.7 })])], ab: [0, 1, 2, 3].map(i => seg([6, 13, 14, 10][i], [13, 14, 10, 3][i], i % 2 ? pal('e07010 ff9020') : C.night)), sting: [P('M0 -3 L24 0 L0 3', C.red, { glow: 1.5 })] },
+  nest: { ball: [...[0, 1, 2, 3, 4].flatMap(i => { const y0 = -56 + i * 24, y1 = y0 + 24, w = y => 54 * Math.sqrt(Math.max(.03, 1 - ((y - 2) / 62) ** 2)); return facet([[-w(y0), y0], [0, y0 + 7], [w(y0), y0], [w(y1), y1], [0, y1 + 7], [-w(y1), y1]], 4, i % 2 ? pal('c89858 e0b878 a87c40') : pal('e8d0a0 f4e4c0 d0b080'), 3 + i); }), P(circ(0, 40, 15, 12, 11), C.night), P([[-5, -112], [5, -112], [8, -52], [-8, -52]], MA.deep)] },
+  mantis: {
+    wing: [0, 1, 2, 3].map(i => [P([[0, -5], [.4, -17], [.42, 2], [.4, 15], [0, 5]], i % 2 ? MA.leaf : MA.pale), P([[.4, -17], [.78, -16], [.78, 4], [.42, 2]], i % 2 ? MA.deep : MA.leaf), P([[.42, 2], [.78, 4], [.76, 17], [.4, 15]], MA.leaf), P([[.78, -16], [.95, -7], [1, 2], [.92, 11], [.76, 17], [.78, 4]], MA.pale)]),
+    ab: facet('M10 -16 C-40 -38 -130 -34 -190 -14 C-222 -4 -222 8 -190 16 C-130 34 -40 34 10 16', 14, [...MA.leaf, ...MA.pale, ...MA.deep], 8), tho: [seg(24, 17, MA.leaf), seg(17, 13, MA.pale), seg(15, 19, MA.leaf)],
+    head: [...facet('M-30 -26 L0 -34 L34 -24 L26 0 L10 26 L-2 24 L-20 2', 6, [...MA.leaf, ...MA.pale], 4), P(circ(-26, -20, 13, 12, 17), C.gold, { glow: 1.2 }), P(circ(28, -18, 15, 12, 20), C.red, { glow: 1.7 }), P(circ(31, -17, 5, 8), C.night), P([[2, 20], [18, 16], [22, 34], [10, 30]], MA.gold), P([[-6, -32], [-2, -34], [40, -108], [36, -110]], MA.gold), P([[10, -32], [14, -32], [84, -88], [81, -91]], MA.gold)],
+    up: seg(13, 17, MA.leaf), fore: seg(19, 11, MA.pale), claw: seg(13, 1, MA.gold), leg: [seg(8, 5, MA.deep), seg(5, 2, MA.leaf)], spike: [P([[0, -5], [22, 0], [0, 5]], MA.gold)], knee: [P(circ(0, 0, 8, 9), MA.gold)],
+  },
+});
 const scaled = new Map();
 // segment panes are drawn in unit size; bake sizes so the streaks in the glass keep their scale
 const sized = (ps, sx, sy) => { const k = `${sx | 0},${sy | 0}`; let m = scaled.get(ps); if (!m) scaled.set(ps, m = new Map()); let v = m.get(k); if (!v) m.set(k, v = xf(ps, q => [q[0] * sx, q[1] * sy])); return v; };
@@ -118,6 +131,13 @@ export function figure(e, t) {
     for (const sd of [1, -1]) out.push([W.shell, mul(M, mul(mat(12, 2 * sd, open * .75 * sd, 1, sd), mat(-12, 0))), o]);
     out.push([W.front, mul(M, mat(-wd * 9)), { glow: g * (1 + wd * .8) }]);
   }
+  else if (e.k === 'hopper') {
+    const W = A.hopper, wd = e.st === 'wind' ? cl(e.t / .5, 0, 1) : 0, fly = e.st === 'hit' || e.st === 'dodge', bad = e.st === 'rest', w = p => app(M, p); for (const sd of [1, -1]) { const h = [-14, 8 * sd], n = fly ? [-74, 30 * sd] : bad ? [-26, 66 * sd] : [-58 + wd * 26, (44 - wd * 8) * sd], f = fly ? [-138, 40 * sd] : bad ? [-92, 92 * sd] : [-20 + wd * 8, (72 - wd * 16) * sd]; join(out, W.thigh, w(h), w(n), { glow: g, lead: 1.5 }); join(out, W.shin, w(n), w(f), { glow: g * 1.1, lead: 1.4 }); for (const [x, q] of [[16, .5], [4, 1.5]]) join(out, W.leg, w([x, 8 * sd]), w([x + Math.cos(q) * 40, (8 + Math.sin(q) * 34) * sd]), { glow: g, lead: 1.2 }); } out.push([W.body, M, o], [W.head, M, { glow: g * (1 + wd * .5) }]);
+  }
+  else if (e.k === 'hornet') {
+    const W = A.hornet, b = t * 74 + e.ph, hit = e.st === 'hit' ? 1 : 0; let p = [-13, 0], a = Math.PI; for (let i = 0; i < 4; i++) { a += Math.sin(t * 8 + e.ph) * .06; const q = [p[0] + Math.cos(a) * 12, p[1] + Math.sin(a) * 12]; join(out, W.ab[i], app(M, p), app(M, q), { glow: g, lead: 1.4 }); p = q; } out.push([W.sting, mul(M, mat(p[0], p[1], a)), o]); for (const sd of [1, -1]) out.push([W.wing, flapS(mul(M, mat(2, 7 * sd)), sd, (hit ? 2.5 : 1.7) + .16 * Math.sin(b), .9 + .1 * Math.sin(b)), { glow: g, lead: 1.4, alpha: .92 }]); out.push([W.body, M, o]);
+  }
+  else if (e.k === 'nest') out.push([A.nest.ball, mul(mat(e.x + Math.sin(t * 50) * 3 * (e.buzz || 0), e.y - 60, e.a), mat(0, 60, 0, s * (1 + (e.buzz || 0) * .05))), { glow: g * .62, lead: 2.2 }]);
   else if (e.k === 'frost') {
     const W = A.frost, q = e.grow || 0, wd = e.st === 'wind' ? cl(e.t / .6, 0, 1) : 0, L = 44 + 66 * q, gl2 = g * (1 + wd * .7); for (let i = 0; i < 6; i++) { const m = mul(M, mat(0, 0, i / 6 * Math.PI * 2)); out.push([sized(W.arm, L, 1), m, { glow: gl2, lead: 1.5 }]); for (const [u, k] of [[.45, .34], [.72, .24]]) if (q > u - .35) for (const sd of [1, -1]) out.push([sized(W.twig, Math.max(6, L * k * cl((q - u + .35) * 3, .2, 1)), 1), mul(m, mat(L * u, 0, sd * 1.05)), { glow: gl2, lead: 1.3 }]); } out.push([W.core, M, { glow: g * (1.05 + wd * .8) }]);
   }
@@ -142,6 +162,18 @@ export function owlFig(e, t) {
   for (const i of [0, 1]) { const sd = i ? 1 : -1, row = (list, n, L, x, y, a0, a1, own) => { for (let k = 0; k < n; k++) { if (own && k < lost[i]) continue; const a = lerp(lerp(a0, a1, k / (n - 1)), 1.25, 1 - sp) + fl * (.4 + .6 * (1 - k / (n - 1))), l = L * (.70 + .30 * Math.sin((k + 1.2) / (n + .6) * Math.PI)); const q = [sized(list[k % list.length], l, 1), mul(M, mat(sd * x, y, sd > 0 ? a : Math.PI - a)), { glow: g, lead: 1.8 }]; if (own) { q[3] = i; q[4] = k; } out.push(q); } }; row(W.prim, 9, 292, 34, -12, -.68, .82, 1); row(W.sec, 7, 176, 28, -14, -.6, .9); row(W.cov, 5, 104, 22, -16, -.5, 1); }
   for (const s of [-1, 1]) out.push([W.claw, mul(M, mat(s * 25, 84)), { glow: g * 1.1, lead: 1.8 }]);
   out.push([W.body, M, { glow: g, lead: 1.9 }], [W.head, M, { glow: g * 1.03, lead: 1.9 }]); return out;
+}
+
+// The mantis from the side. Pieces of an arm carry which arm it is, and how far out they sit.
+export function mantisFig(e, t) {
+  const W = A.mantis, out = [], D = e.dir, g = e.glow ?? 1, M = mat(e.x, e.y, 0, D, 1), L = p => [e.x + p[0] * D, e.y + p[1]], sw = Math.sin(t * 1.9) * 4, o = { glow: g, lead: 1.9 };
+  for (let i = 3; i >= 0; i--) { const h = L([[14, 8, -14, -26][i], 12]), f = e.feet[i], dx = f[0] - h[0], dy = f[1] - h[1], q = Math.max(30, Math.hypot(dx, dy)), l1 = 132, l2 = 168, c = Math.min(q, l1 + l2 - 4), x = (l1 * l1 - l2 * l2 + c * c) / (2 * c), y = Math.sqrt(Math.max(0, l1 * l1 - x * x)), side = i < 2 ? D : -D, v = -dy / q * side > 0 ? 1 : -1, kk = [h[0] + dx / q * x - dy / q * y * v, h[1] + dy / q * x + dx / q * y * v]; join(out, W.leg[0], h, kk, o); join(out, W.leg[1], kk, f, o); out.push([W.knee, mat(kk[0], kk[1]), o]); }
+  const wo = e.wings || 0; for (let k = 3; k >= 0; k--) { const a = lerp(Math.PI - .34 + k * .05, Math.PI + .16 + k * .36, wo) + wo * Math.sin(t * 40 + k) * .07; if (k > 1) out.push([sized(W.wing[k], 262 - k * 14, 1 + wo), mul(M, mat(-8, -14, a)), o]); }
+  out.push([W.ab, mul(M, mat(-6, 10, -.3 + Math.sin(t * 2.3) * .02)), o]); for (let k = 1; k >= 0; k--) { const a = lerp(Math.PI - .34 + k * .05, Math.PI + .16 + k * .36, wo) + wo * Math.sin(t * 40 + k) * .07; out.push([sized(W.wing[k], 262 - k * 14, 1 + wo), mul(M, mat(-8, -14, a)), o]); }
+  const arm = i => { const n = e.arms[i]; if (n > 1) return; const s = L([52, -112 + sw]), X = e.ext?.i === i ? e.ext : null, co = X ? (e.cock || 0) : 0; let el = L([112 + i * 18 - co * 34, -46 - i * 12 + sw]), wr = L([146 + i * 18 - co * 44, -148 - i * 10 + sw]), tp = L([198 + i * 14 - co * 30, -92 - i * 6 + sw]); if (X && X.u > 0 && X.tip) { const u = X.u, q = v => [lerp(s[0], X.tip[0], v), lerp(s[1], X.tip[1], v)]; const m = (a, b) => [lerp(a[0], b[0], u), lerp(a[1], b[1], u)]; el = m(el, q(.36)); wr = m(wr, q(.76)); tp = m(tp, q(1)); }
+    const add = (j, ps, a, b) => { const k = out.length; join(out, ps, a, b, { glow: g * (1.05 + co * .4), lead: 1.9 }); for (; k < out.length && !out[k][3]; ) { out[k][3] = i; out[k][4] = j; break; } }; add(1, W.up, s, el); if (n < 1) { add(2, W.fore, el, wr); const a = Math.atan2(wr[1] - el[1], wr[0] - el[0]); for (const u of [.3, .55, .8]) { const p = [W.spike, mat(lerp(el[0], wr[0], u), lerp(el[1], wr[1], u), a + 1.2 * D), o]; p[3] = i; p[4] = 2; out.push(p); } add(3, W.claw, wr, tp); } };
+  arm(1); const nk = [66, -150 + sw]; join(out, W.tho[0], L([-4, 8]), L([24, -52 + sw * .4]), o); join(out, W.tho[1], L([24, -52 + sw * .4]), L([46, -104 + sw * .8]), o); join(out, W.tho[2], L([46, -104 + sw * .8]), L(nk), o); arm(0);
+  out.push([W.head, mul(M, mat(nk[0] + 6, nk[1] - 16, Math.sin(t * 1.3) * .08 + (e.cock || 0) * .12)), { glow: g * 1.1, lead: 1.9 }]); return out;
 }
 
 export const koiWidth = (i, n) => { const u = i / 15; return 46 * Math.pow(Math.sin(Math.PI * cl(.30 + u * .66, 0, 1)), .8) + 4; };

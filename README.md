@@ -2,13 +2,13 @@
 
 An action game on the outside of a stained glass lamp. You are a glass dragonfly that came loose from the picture. Your slash is how you move, everything it crosses really splits along that line, and every kill lights more of the lamp.
 
-**Play it at [flwe.nl/cut](https://flwe.nl/cut/).** Working title, early version: three lamps are playable. The first is a pond, with a carp behind the glass. The second is an autumn wood full of threads: they hold you, and what hangs from them falls when you cut them. The third is a winter night, where light gives you away to an owl.
+**Play it at [flwe.nl/cut](https://flwe.nl/cut/).** Working title, early version: four lamps are playable, one for each season. Spring is a pond, with a carp behind the glass. Summer is a poppy field in the wind: with it your cut goes much further, against it hardly at all, and a mantis catches you if you come from the front. Autumn is a wood full of threads: they hold you, and what hangs from them falls when you cut them. Winter is a night where light gives you away to an owl.
 
     npx serve .
 
 A push to `main` publishes to flwe.nl, without `plan/` and `studies/`.
 
-- `src/`: the game, plain modules without a build step. `lamp.js` paints the lamp and keeps the light of every pane, `gfx.js` renders the lamp, the room and all loose glass, `bugs.js` holds the creatures, `fight.js` the rules, waves and the carp, `autumn.js` the threads, what hangs from them and the spiders, `winter.js` the owl, white moths and frost, `glass.js` the coloured pieces for your wings, `sound.js` makes all music and effects, `main.js` input, menu and loop. `geom.js` cuts polygons
+- `src/`: the game, plain modules without a build step. `lamp.js` paints the lamp and keeps the light of every pane, `gfx.js` renders the lamp, the room and all loose glass, `bugs.js` holds the creatures, `fight.js` the rules, waves and the carp, `summer.js` the wind, seed pods, grasshoppers, hornets and the mantis, `autumn.js` the threads, what hangs from them and the spiders, `winter.js` the owl, white moths and frost, `glass.js` the coloured pieces for your wings, `sound.js` makes all music and effects, `main.js` input, menu and loop. `geom.js` cuts polygons
 - `plan/`: the plan for the full game (open `index.html`). `lamp-studies.js` is `src/lamp.js` with the painted studies for the poppy, autumn and winter lamps; set `window.__scene` to `poppy`, `web` or `owl` before it paints
 
 Earlier studies in `studies/`, kept for reference:

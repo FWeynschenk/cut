@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cut, the full game</title>
+<meta name="claude:search" content="The plan for the full version of Cut, an action game about a glass dragonfly on stained glass lamps. It shows the four lamps, how a run goes, the upgrades, what lasts between runs, the order of work and the risks. Dark wine-red page with large pictures of glowing lamps. Also called a game design document or roadmap.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Federo&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+:root{--bg:#210d16;--deep:#16080f;--wine:#3a1522;--ink:#fbeedd;--soft:#dcbfae;--sun:#ffc861;--line:#5c2a38}
+body{margin:0;background:var(--bg);color:var(--ink);color-scheme:dark;font:17px/1.55 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Federo,Georgia,serif;font-weight:400;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(28px,3.4vw,38px)}h3{font-size:23px}
+p{margin:.7em 0 0;max-width:66ch}b{font-weight:700}
+img{display:block;width:100%;height:auto}
+.band{padding:clamp(36px,5vw,72px) max(5vw,16px)}.in{max-width:1180px;margin:auto}
+.deep{background:var(--deep)}.wine{background:var(--wine)}
+.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--deep)}
+.top{padding-top:clamp(24px,3vw,40px)}.lead{font-size:20px;line-height:1.5;max-width:60ch}
+.two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
+.run{display:grid;grid-template-columns:5fr 5fr 5fr 5fr 3fr;gap:4px;margin:26px 0 0;padding:0;list-style:none}
+.run li{padding:12px 14px 16px;color:#1a0a10;font-weight:500;line-height:1.3}.run b{display:block;font-size:19px}
+.glass{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(20px,4vw,56px);margin:26px 0 0}
+.glass div{display:grid;grid-template-columns:44px minmax(0,1fr);gap:16px;padding:15px 0;border-top:1px solid var(--line)}
+.glass svg{width:44px;height:44px}.glass dt{font-weight:700;font-size:18px}.glass dd{margin:0;color:var(--soft)}
+.lamp{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(18px,3.4vw,48px);align-items:center;margin-top:clamp(30px,4vw,56px)}
+.lamp:nth-of-type(even){grid-template-columns:minmax(0,1fr) minmax(0,1.35fr)}.lamp:nth-of-type(even)>img{order:2}.lamp dl{margin:12px 0 0}.lamp dt{color:var(--sun);font-weight:700;margin-top:10px}.lamp dd{margin:0}
+.steps{list-style:none;margin:26px 0 0;padding:0}.steps li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr);gap:6px 28px;padding:18px 0;border-top:1px solid var(--line)}
+.steps p{margin:0}.steps .q{color:var(--sun)}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px clamp(20px,4vw,56px);margin-top:22px}.cols p{margin-top:.35em;color:var(--soft)}
+a{color:var(--sun)}
+@media(max-width:820px){.four{grid-template-columns:repeat(2,minmax(0,1fr))}.two,.lamp,.lamp:nth-of-type(even),.glass,.cols{grid-template-columns:minmax(0,1fr)}.lamp:nth-of-type(even)>img{order:0}.steps li{grid-template-columns:minmax(0,1fr)}.run{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<div class="four"><img src="lily.jpg" alt="The water lily lamp, lit, at dusk"><img src="poppy.jpg" alt="The poppy lamp, with a green mantis under a stormy sky"><img src="web.jpg" alt="The autumn lamp, with birches and a spider in a large web"><img src="owl.jpg" alt="The winter lamp, with an owl in front of the moon"></div>
+<section class="band top"><div class="in two"><div><h1>One night, four lamps, one dragonfly</h1>
+<p class="lead">You broke loose from a lamp. Someone is walking through the house putting out every light, and you have until dawn to bring them back.</p></div>
+<div><p><b>A full run takes about 25 minutes.</b> You relight four lamps, one for each season, and then meet whoever put them out.</p><p>What makes each run different is your wings: every piece of coloured glass you find changes how your cut works, and pieces strengthen each other.</p><p>The water lily lamp is the one you have played. The other three pictures come from the game's own engine but can't be played yet.</p></div></div></section>
+
+<section class="band deep"><div class="in two"><img src="wings.jpg" alt="The dragonfly with one red, one blue, one amber and one green wing"><div><h2>Your wings are your lives and your powers</h2>
+<p>After each wave you choose one of three pieces of glass and set it in a wing. You have four wings, so you can carry four powers.</p>
+<p><b>When a wing breaks, its power is gone until the wing grows back.</b> Being hit now costs you something you chose yourself. You also decide the order: the front wings break first, so your best glass goes in the back.</p>
+<p>There are still no bars or icons in play. You can read your whole build from the dragonfly.</p></div></div>
+<div class="in"><dl class="glass" id="glass"></dl>
+<h3 style="margin-top:34px">Two colours together make something new</h3>
+<div class="cols"><div><b>Ruby and cobalt</b><p>Shards that cross your frozen line come out as ice needles. One cut through the right spot clears half the lamp.</p></div><div><b>Amber and emerald</b><p>Cutting on lit glass costs nothing, and every bounce lights the spot you hit. You never have to stop moving.</p></div><div><b>Cobalt and violet</b><p>Your echo leaves a line too. Enemies get caught between the two.</p></div><div><b>Ruby and opal</b><p>Shards look for the next enemy. A chain keeps going while you are already aiming somewhere else.</p></div></div>
+<p>I'm aiming for 24 pieces, four in each colour, and about ten combinations like these. A piece only stays in if it changes what you do. "Ten percent more damage" doesn't.</p></div></section>
+
+<section class="band"><div class="in"><h2>How one night goes</h2>
+<ol class="run"><li style="background:#b9a0e6"><b>First lamp</b>Five waves and a boss. You find your first pieces.</li><li style="background:#f08a68"><b>Second lamp</b>You choose between two doors, and see which glass waits behind each.</li><li style="background:#f0b850"><b>Third lamp</b>Your wings are full. From here you replace or strengthen glass.</li><li style="background:#a9c6f2"><b>Fourth lamp</b>Everything is faster, and so are you.</li><li style="background:#fff1cf"><b>Dawn</b>The Snuffer.</li></ol>
+<p>Each lamp takes about five minutes. The order changes from night to night, so a lamp can be your gentle start or your hardest fight. If you lose all four wings, the night is over. That's stricter than now, where you restart at the same wave, but without it your choices of glass wouldn't matter. Restarting takes a second, and you're straight back in a fight.</p>
+<p><b>The Snuffer</b> is a tall brass candle snuffer carried by a hand you never fully see. It fights you on your own lamp, the one with a hole in the shape of a dragonfly. When you win, you can fly back into your place in the picture, or stay loose.</p></div></section>
+
+<section class="band wine"><div class="in"><h2>Every lamp changes a rule</h2><p>A new picture alone would soon feel the same. So each lamp has something you must learn, and a boss that tests exactly that.</p>
+<div class="lamp"><img src="lily-close.jpg" alt="Close view of the water lily lamp"><div><h3>Water lilies, spring</h3><dl><dt>The rule</dt><dd>Light shows you what moves behind the glass.</dd><dt>Who lives there</dt><dd>Wasps, midges, moths and beetles.</dd><dt>The boss</dt><dd>The carp. You see its shadow only where the glass is lit.</dd></dl></div></div>
+<div class="lamp"><img src="poppy-close.jpg" alt="Close view of the poppy lamp"><div><h3>Poppies, summer</h3><dl><dt>The rule</dt><dd>Gusts of wind push everything one way. With the wind your cut reaches much further, against it much less.</dd><dt>Who lives there</dt><dd>Grasshoppers that jump over your cut, and hornets that pour out of a nest until you split it.</dd><dt>The boss</dt><dd>A mantis that catches you in mid-cut if you come from the front. Make it strike, then cut off its arms.</dd></dl></div></div>
+<div class="lamp"><img src="web-close.jpg" alt="Close view of the autumn lamp"><div><h3>The web, autumn</h3><dl><dt>The rule</dt><dd>Threads hold you when you fly into them, but your blade goes through. Whatever hangs from a thread falls when you cut it, also onto enemies.</dd><dt>Who lives there</dt><dd>Small spiders that repair the web, and wrapped-up insects you can set free to fight for you.</dd><dt>The boss</dt><dd>A spider you can't reach while her web holds. Cut the threads she hangs from and she drops.</dd></dl></div></div>
+<div class="lamp"><img src="owl-close.jpg" alt="Close view of the winter lamp"><div><h3>The owl, winter</h3><dl><dt>The rule</dt><dd>Everything turns around: here light gives you away. You still need it to win, but you're hunted wherever it shines.</dd><dt>Who lives there</dt><dd>White moths that you only see against dark glass, and frost that creeps over the panes and closes them.</dd><dt>The boss</dt><dd>The owl makes no sound. She strikes the brightest spot near you, so you light a place and lure her there.</dd></dl></div></div>
+</div></section>
+
+<section class="band"><div class="in"><h2>Why you start again</h2><div class="cols">
+<div><h3>The house stays lit</h3><p>The title screen becomes the house from outside, in the rain. Every lamp you relight gives one more window with its own colour.</p></div>
+<div><h3>New glass, not more power</h3><p>Winning and finding secrets adds new pieces to the choice. You get more possible builds, never a dragonfly that is simply stronger. You win because you got better.</p></div>
+<div><h3>Nine nights</h3><p>Each win opens a harder night, as in the version you have now. Later nights also change rules, for example two bosses on one lamp.</p></div>
+<div><h3>The same night for everyone</h3><p>One daily run with the same doors and the same glass for every player, and a list of the best times.</p></div></div>
+<p>There will be an easier setting too, with slower enemies and more wings. The game says plainly that this is fine.</p></div></section>
+
+<section class="band deep"><div class="in"><h2>I build the riskiest part first</h2><p>Each step ends with something you play and a question only you can answer. If the answer is no, we change course before more is built on it.</p>
+<ol class="steps"><li><h3>Glass in your wings</h3><p>Eight pieces and three combinations, on the lamp we already have.</p><p class="q">Do you start again without being asked?</p></li>
+<li><h3>The autumn lamp</h3><p>Threads, its own enemies and the spider.</p><p class="q">Does it feel like a different place, or the same fight in other colours?</p></li>
+<li><h3>A whole night</h3><p>Doors, the house, unlocking glass, and a first version of the Snuffer. With two lamps this is already a complete small game.</p><p class="q">Is 25 minutes right? Do people who don't know you keep playing?</p></li>
+<li><h3>Poppies, owl and all the glass</h3><p>The other two lamps, 24 pieces and nine nights.</p><p class="q">Is there one build everybody always picks?</p></li>
+<li><h3>Ready to sell</h3><p>A Windows and Steam Deck version, settings, translations, a trailer and a shop page.</p><p class="q">Does a stranger understand it within ten seconds?</p></li></ol>
+<p>For me each step is roughly an hour of work or less. Your playing sets the pace, and from the third step the playing of other people. A free demo of one lamp could go into <a href="https://partner.steamgames.com/doc/marketing/upcoming_events/nextfest/june_2027">Steam Next Fest, June 14 to 21, 2027</a>. Registration closes on April 25, and the shop page and the demo must be public when the festival starts. A game can take part only once.</p></div></section>
+
+<section class="band"><div class="in"><h2>What could go wrong</h2><div class="cols">
+<div><h3>The name is taken</h3><p>A puzzle game called <a href="https://gg.deals/game/cut/">Cut</a> has been on sale since 2022, and nobody finds a word that common in a search. My suggestion is Shadewing: a lampshade, a shadow and a wing. I found no Steam game with that name, but that isn't a trademark check. It has to be settled before there's a shop page.</p></div>
+<div><h3>The sound</h3><p>All music and effects are made by code, and I can't hear them. If the music doesn't carry the game, a composer is the first thing worth paying for.</p></div>
+<div><h3>AI on the shop page</h3><p>Steam asks you to state <a href="https://www.pcgamer.com/software/ai/steam-updates-ai-disclosure-form-to-specify-that-its-focused-on-ai-generated-content-that-is-consumed-by-players-not-efficiency-tools-used-behind-the-scenes/">AI-made content that players see or hear</a>. I drew the lamps and wrote the music, so I expect this applies. Some players avoid games with that label. Say it openly, and show how the glass is made.</p></div>
+<div><h3>Speed on real computers</h3><p>I can't measure this here. Before step three it has to run on an ordinary laptop and a Steam Deck.</p></div></div>
+<h3 style="margin-top:34px">What I leave out on purpose</h3><p>No story in long texts, no shop with coins, no online play with others, no phone version at launch. Four lamps that are really different are worth more than ten that look alike.</p></div></section>
+<script>{
+const G=[["#e8283c","Ruby","What you cut bursts, and the shards cut too."],["#3c62f0","Cobalt","Your cut stays behind as a frozen line for a moment. Whatever touches it splits."],["#ffb428","Amber","On lit glass your cuts come back twice as fast. Now you fight for the light."],["#38b068","Emerald","You bounce off the edges of the lamp, and your cut goes on in the new direction."],["#9a5ce0","Violet","A second later, an echo repeats your last cut."],["#f0e6f4","Opal","If you cut something, your next cut bends towards the nearest enemy."]];
+document.getElementById('glass').innerHTML=G.map(([c,n,t])=>`<div><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M4 12 22 3l18 11-3 22-20 5L3 30z" fill="${c}"/><path d="M22 3 19 21 3 30M19 21l21-7M19 21l-2 20" fill="none" stroke="#16080f" stroke-width="2.6"/><path d="M4 12 22 3l-3 18z" fill="#fff" opacity=".28"/></svg><div style="display:block;padding:0;border:0"><dt>${n}</dt><dd>${t}</dd></div></div>`).join('');
+}</script></body></html>

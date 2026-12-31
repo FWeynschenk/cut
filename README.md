@@ -7,6 +7,7 @@ Working title. In development: one lamp is playable, from title to boss.
     npx serve game
 
 - `game/`: the game, plain modules without a build step. `lamp.js` paints the lamp and keeps the light of every pane, `gfx.js` renders the lamp, the room and all loose glass, `bugs.js` holds the creatures, `fight.js` the rules, waves and the carp, `sound.js` makes all music and effects, `main.js` input, menu and loop. `geom.js` cuts polygons
+- `plan/`: the plan for the full game (open `index.html`). `lamp-studies.js` is `game/lamp.js` with the painted studies for the poppy, autumn and winter lamps; set `window.__scene` to `poppy`, `web` or `owl` before it paints
 
 Earlier studies, kept for reference:
 

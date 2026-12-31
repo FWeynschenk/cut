@@ -1,0 +1,1 @@
+{"name":"cut","private":true,"type":"module","description":"An action game on the outside of a stained glass lamp.","scripts":{"start":"npx serve . --listen 3018"}}

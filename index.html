@@ -1,9 +1,20 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Cut: the water lily lamp</title>
+<html lang="en"><head><meta charset="utf-8"><title>Cut - an action game on a stained glass lamp</title>
+<meta name="description" content="You are a glass dragonfly that came loose from a lamp. Slash through wasps, moths and beetles, and light the glass pane by pane. Early version, free in the browser.">
+<link rel="canonical" href="https://flwe.nl/cut/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="flwe.nl">
+<meta property="og:title" content="Cut - an action game on a stained glass lamp">
+<meta property="og:description" content="You are a glass dragonfly that came loose from a lamp. Slash through wasps, moths and beetles, and light the glass pane by pane.">
+<meta property="og:url" content="https://flwe.nl/cut/">
+<meta property="og:image" content="https://flwe.nl/cut/preview.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#05060b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2305060b'/%3E%3Cg stroke='%23f7ead0' stroke-width='1.2'%3E%3Cellipse cx='9' cy='11' rx='7' ry='3.6' transform='rotate(25 9 11)' fill='%232848e0'/%3E%3Cellipse cx='23' cy='11' rx='7' ry='3.6' transform='rotate(-25 23 11)' fill='%23ffb020'/%3E%3Cellipse cx='9' cy='19' rx='7' ry='3.4' transform='rotate(-25 9 19)' fill='%23e81c30'/%3E%3Cellipse cx='23' cy='19' rx='7' ry='3.4' transform='rotate(25 23 19)' fill='%2330a860'/%3E%3Crect x='14.4' y='6' width='3.2' height='22' rx='1.6' fill='%2340c0c8'/%3E%3C/g%3E%3C/svg%3E">
 <meta name="claude:search" content="Playable fight from Cut, an action game on the outside of a stained glass lamp. You are a glass dragonfly; hold, aim and let go to slash through wasps, moths and beetles, light the lamp pane by pane, choose coloured glass with powers for your wings, then face the carp behind the glass.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-@font-face{font-family:Federo;src:url(fonts/federo.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Federo;src:url(assets/federo.woff2) format("woff2");font-display:swap}
 *{box-sizing:border-box}
 html,body{height:100%}
 body{margin:0;background:#05060b;color:#f7ead0;font:18px/1.4 Federo,Georgia,serif;overflow:hidden;display:grid;place-items:center}
@@ -29,4 +40,4 @@ button:focus-visible{outline:2px solid #ffc840;outline-offset:3px}
 </style></head><body>
 <div id="stage"><canvas id="game" tabindex="-1" aria-label="Cut, an action game on a glass lamp"></canvas><p id="hint" aria-live="polite"></p><div id="offers"><div hidden></div><div hidden></div><div hidden></div></div><button id="pause" aria-label="Pause"></button>
 <div id="menu" hidden><ul id="mine" hidden></ul><button id="m-go">Continue</button><button id="m-again">Start again</button><button id="m-sound">Sound on</button><button id="m-calm">Screen shake full</button><button id="m-full">Full screen</button><p>Hold the mouse button to aim, let go to cut. W A S D to fly. With a gamepad: the left stick flies, hold A or the right trigger to aim. The lit segments of your tail are the cuts you have left, your wings are your lives. Coloured wings carry a power, and lose it when they break.</p></div></div>
-<script type="module" src="main.js"></script></body></html>
+<script type="module" src="src/main.js"></script></body></html>

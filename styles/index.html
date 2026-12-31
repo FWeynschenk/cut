@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Cut: four art styles</title>
+<meta name="claude:search" content="Playable comparison of four art styles for Cut, a sword action game where everything a slash crosses splits: painted hide lit by a lamp, layered paper in a box, black silhouette film in one colour at a time, and stained glass. Switch between them while a demo plays, or play yourself. Each has notes on its world, strengths and weaknesses.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Karla:wght@400;700&family=Grenze+Gotisch:wght@600&family=Limelight&family=Rakkas&family=Yeseva+One&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{--bg:#0b0d1a;--ink:#f3ecd8;--ac:#ffc21f;--on:#0b0d1a;--f:"Grenze Gotisch";margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Karla,system-ui,sans-serif;transition:background .4s;overflow-x:clip}
+body[data-s=lamp]{--bg:#1a0820;--ink:#ffe9cf;--ac:#ff8a3a;--on:#1a0820;--f:Rakkas}
+body[data-s=paper]{--bg:#14214f;--ink:#eef3ff;--ac:#e3263a;--on:#fff;--f:"Yeseva One"}
+body[data-s=film]{--bg:#08060a;--ink:#fbf7ea;--ac:#1ac7bd;--on:#08060a;--f:Limelight}
+#stage{position:relative;width:min(100vw,calc((100svh - 128px)*16/9));aspect-ratio:16/9;margin:auto;background:#000}
+#stage:fullscreen{width:100vw;height:100vh;aspect-ratio:auto;display:grid;place-items:center}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:contain}
+#hud{touch-action:pan-y}.play #hud{touch-action:none;cursor:crosshair}
+.in{max-width:1240px;margin:auto;padding:0 clamp(16px,3vw,32px)}
+nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));max-width:1240px;margin:auto}
+nav button{font:400 clamp(17px,2.4vw,26px)/1.1 var(--ff);background:none;color:var(--ink);border:0;border-top:5px solid transparent;min-height:60px;padding:8px 4px;cursor:pointer;opacity:.72}
+nav button[aria-pressed=true]{opacity:1;border-color:var(--ac)}nav button:hover{opacity:1}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:8px 0 0}
+.bar button{font:700 17px Karla,sans-serif;min-height:46px;padding:0 20px;border:0;background:color-mix(in srgb,var(--ink) 16%,var(--bg));color:var(--ink);cursor:pointer}
+.bar #play{background:var(--ac);color:var(--on)}button:focus-visible{outline:3px solid var(--ink);outline-offset:-3px}
+.bar p{margin:0;flex:1 1 340px;font-size:16px;line-height:1.4}
+h1,h2{font-family:var(--f),Georgia,serif;font-weight:400;line-height:1.05;margin:0 0 10px}h1{font-size:clamp(34px,5vw,50px)}h2{font-size:29px}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:24px 44px;padding:30px 0 40px}
+p{margin:0 0 .8em;max-width:66ch}b{color:var(--ink)}#pick{border-top:2px solid color-mix(in srgb,var(--ink) 30%,var(--bg));padding:30px 0 60px}
+</style></head><body data-s="glass">
+<div id="stage"><canvas id="game"></canvas><canvas id="hud" aria-label="Playable scene from Cut"></canvas></div>
+<nav id="nav"></nav>
+<div class="in"><div class="bar"><button id="play">Play</button><button id="snd">Sound on</button><button id="full">Full screen</button><p><b>Hold the mouse button, aim, let go.</b> A D walk, W jumps, 1 to 4 switch style. On a phone, drag anywhere. A dragon comes in the third fight.</p></div>
+<div class="g" id="info"></div>
+<div id="pick"><h2>What I would choose</h2>
+<p><b>The window.</b> Glass is the only material here that people already want to break. A screenshot is recognisable from across a room, bright figures on a dark wall stay readable in a busy fight, and it is the look I have seen least in other games. Every act can be another building with other glass.</p>
+<p>The box is a close second: the most charming, the easiest to read, but paper has been done well before. The film is the coolest frame by frame and the hardest to read in a crowd. The lamp is the richest, and also the one that most resembles what you already saw.</p>
+<p>What stays the same in all four: you are a puppet who has cut herself loose. Everybody else still hangs on a rod, and somebody is holding those rods.</p></div></div>
+<script src="audio.js"></script><script src="geo.js"></script><script src="art.js"></script><script src="stage.js"></script><script src="gl.js"></script><script src="game.js"></script>
+<script>{
+const I = {
+  lamp: ['The lamp', 'Rakkas', 'Painted hide, pressed against a cloth with a lamp behind it. You see the colours because light shines through them.', 'A travelling night market: boar guards, heron archers, a tortoise with a shield, and a city of onion domes that grows out of flowers.', 'The richest in colour and pattern, and close to real shadow theatre.', 'So much pattern can hide an enemy. It needs discipline to stay clear.'],
+  paper: ['The box', 'Yeseva One', 'White paper cut in layers inside a lit box. Every sheet throws a real shadow on the one behind it, and every cut shows a white edge.', 'A girl in a red hood in a blue wood. The wolves walk upright and carry axes. She has a sword this time.', 'Red on blue: you always know where you are. Soft, beautiful, and still sharp.', 'Paper has been done well by others, so the world itself must be the surprise.'],
+  film: ['The film', 'Limelight', 'Black lace against one colour. When you cut, the picture itself splits along your line and the next colour pours in.', 'A masked ball in 1926: a duellist in a top hat, plumed guards, chandeliers over everyone’s head.', 'The most stylish single frame, and nobody forgets what the colour does.', 'Black on black gets hard to read with six enemies, and it leaves the least room for new things to look at.'],
+  glass: ['The window', 'Grenze Gotisch', 'Coloured glass and lead, lit by the sun behind a rose window. What you cut breaks into shards that ring on the stone floor.', 'A cathedral at night. A knight climbs out of her own window, and the devils climb out of theirs.', 'It glows, it breaks, and every cut can ring like a glass.', 'The window behind you is bright as well, so the background has to dim where you fight.'],
+};
+const $ = i => document.getElementById(i), nav = $('nav'), box = $('stage'); let playing = false;
+nav.innerHTML = Object.entries(I).map(([k, v]) => `<button data-k="${k}" id="s-${k}" style="--ff:'${v[1]}'">${v[0]}</button>`).join('');
+const show = k => { document.body.dataset.s = k; for (const b of nav.children) b.setAttribute('aria-pressed', b.dataset.k === k); const v = I[k]; $('info').innerHTML = `<div><h1>${v[0]}</h1><p>${v[2]}</p></div><div><h2>The world</h2><p>${v[3]}</p></div><div><h2>For and against</h2><p>${v[4]}</p><p>${v[5]}</p></div>`; Cut.style(k); };
+nav.onclick = e => { const b = e.target.closest('button'); if (b) { show(b.dataset.k); b.blur(); } };
+$('play').onclick = e => { playing = !playing; playing ? Cut.play() : Cut.demo(); box.classList.toggle('play', playing); e.target.textContent = playing ? 'Back to the demo' : 'Play'; e.target.blur(); };
+$('snd').onclick = e => { Snd.on = !Snd.on; e.target.textContent = Snd.on ? 'Sound on' : 'Sound off'; e.target.blur(); };
+$('full').onclick = async e => { e.target.blur(); try { await box.requestFullscreen(); } catch (_) { e.target.hidden = true; } };
+addEventListener('keydown', e => { const k = Object.keys(I)['1234'.indexOf(e.key)]; if (k && e.key) show(k); });
+if (!document.createElement('canvas').getContext('webgl2')) $('info').textContent = 'This page needs a browser with WebGL 2.';
+show('glass');
+}</script></body></html>

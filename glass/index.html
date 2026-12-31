@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Cut: five takes on glass</title>
+<meta name="claude:search" content="Playable comparison of five takes on a glass art style for the sword game Cut: coloured sunlight thrown on a stone floor, a round rose window seen head-on, a Tiffany lamp you fight on the outside of, the same lamp starting dark, and real 3D cut crystal. Each differs in viewpoint, space, figures and light, with strengths and weaknesses.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Karla:wght@400;700&family=Gloock&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{--bg:#e9dfd6;--ink:#231d33;--ac:#1c4fe0;--on:#fff;margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Karla,system-ui,sans-serif;transition:background .4s;overflow-x:clip}
+body[data-s=rose]{--bg:#05050c;--ink:#f1edff;--ac:#ffc21a;--on:#05050c}
+body[data-s=lampshade]{--bg:#26130c;--ink:#ffeccb;--ac:#f0a030;--on:#26130c}
+body[data-s=night]{--bg:#0a0c14;--ink:#f6ead2;--ac:#f0a030;--on:#0a0c14}
+body[data-s=crystal]{--bg:#000;--ink:#f2f5fa;--ac:#f2f5fa;--on:#000}
+#stage{position:relative;width:min(100vw,calc((100svh - 132px)*16/9));aspect-ratio:16/9;margin:auto;background:#000}
+#stage:fullscreen{width:100vw;height:100vh;aspect-ratio:auto}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:contain}
+#hud{touch-action:pan-y}.play #hud{touch-action:none;cursor:crosshair}
+.in{max-width:1240px;margin:auto;padding:0 clamp(16px,3vw,32px)}
+nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));max-width:1240px;margin:auto}
+nav button{font:700 clamp(15px,1.7vw,19px)/1.15 Karla,sans-serif;background:none;color:var(--ink);border:0;border-top:5px solid transparent;min-height:58px;padding:8px 3px;cursor:pointer;opacity:.76}
+nav button[aria-pressed=true]{opacity:1;border-color:var(--ac)}nav button:hover{opacity:1}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:8px 0 0}
+.bar button{font:700 17px Karla,sans-serif;min-height:46px;padding:0 20px;border:0;background:color-mix(in srgb,var(--ink) 15%,var(--bg));color:var(--ink);cursor:pointer}
+.bar #play{background:var(--ac);color:var(--on)}button:focus-visible{outline:3px solid var(--ink);outline-offset:-3px}
+.bar p{margin:0;flex:1 1 340px;font-size:16px;line-height:1.4}
+h1,h2{font-family:Gloock,Georgia,serif;font-weight:400;line-height:1.1;margin:0 0 10px;text-wrap:balance}h1{font-size:clamp(34px,5vw,50px)}h2{font-size:26px}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:24px 44px;padding:30px 0 40px}
+p{margin:0 0 .8em;max-width:66ch}#pick{border-top:2px solid color-mix(in srgb,var(--ink) 30%,var(--bg));padding:30px 0 60px}
+</style></head><body data-s="lampshade">
+<div id="stage"><canvas id="game"></canvas><canvas id="hud" aria-label="Playable scene from Cut"></canvas></div>
+<nav id="nav"></nav>
+<div class="in"><div class="bar"><button id="play">Play</button><button id="snd">Sound on</button><button id="full">Full screen</button><p><b>Hold the mouse button, aim, let go.</b> W A S D moves, 1 to 5 switches. On a phone, drag anywhere. A serpent comes in the third fight.</p></div>
+<div class="g" id="info"></div>
+<div id="pick"><h2>What I would choose</h2>
+<p><b>The lamp, unlit.</b> The lamp is the look I would stop scrolling for, but fully lit its background competes with the fight. Switched off, the insects are the brightest thing on screen, and every kill lights the glass around it. You see how well you are doing without a score. Every level can be another lamp: water lilies, wisteria, poppies, peacocks.</p>
+<p><b>Crystal</b> is my second choice. It is real 3D, so a slash really cuts through a body, and the rainbow is the best single moment of the five. It is also the most work, because every creature has to be modelled.</p>
+<p>These are sketches. In all of them the animation, the enemies and the level are still simple. Judge the look and the idea, not the finish.</p></div></div>
+<script src="audio.js"></script><script src="geo.js"></script><script src="sim.js"></script><script src="daylight.js"></script><script src="rose.js"></script><script src="lampshade.js"></script><script src="crystal.js"></script><script src="main.js"></script>
+<script>{
+const I = {
+  daylight: ['Daylight', 'You look down on white stone in full sun. The figures are upright panes of glass, and the sun throws their colours across the floor.', 'A cloister at noon. Bright, where most games about glass would be dark. Cut someone and the panes stay lying in the light.', 'Easy to read, cheerful, and the coloured shadows are lovely.', 'It has the least drama, and the figures are still close to what you saw before.'],
+  rose: ['Rose', 'One round window, seen straight on. No floor, no people, only shapes in lead that move inside the picture itself.', 'It starts at night. Every kill lets the sun through the glass around it, until the whole window burns.', 'Very graphic, and the light tells you how you are doing.', 'Abstract: hard to care about a character, and hard to vary for hours.'],
+  lampshade: ['The lamp', 'You fight on the outside of a glowing lamp. Milky, streaked glass in copper, with bulbs behind it. The world is round: keep walking and you come back.', 'A dragonfly with a needle against wasps, moths and beetles, among water lilies at sunset.', 'The richest picture of the five, and I know of no other game that looks like it.', 'The background is as bright as the fight, so enemies can get lost in it.'],
+  night: ['The lamp, unlit', 'The same lamp, switched off. The insects carry their own light, and the glass only wakes up where you cut.', 'You are not decorating a lamp, you are lighting it. Clear a fight and the whole sunset comes on.', 'Clear fights, and the beauty becomes the reward.', 'You see the full picture only now and then.'],
+  crystal: ['Crystal', 'Real 3D. Clear cut crystal on a crystal dish in a black room. No paint and no lead: the glass bends the light behind it.', 'A crystal dancer against a cabinet of crystal animals. Each kill splits white light into a rainbow across the floor.', 'Bodies are truly cut through, at any angle. Cool, sharp, expensive looking.', 'The coldest of the five, and by far the most work to fill with creatures.'],
+};
+const $ = i => document.getElementById(i), nav = $('nav'), box = $('stage'); let playing = false;
+nav.innerHTML = Object.entries(I).map(([k, v]) => `<button data-k="${k}" id="s-${k}">${v[0]}</button>`).join('');
+const show = k => { document.body.dataset.s = k; for (const b of nav.children) b.setAttribute('aria-pressed', b.dataset.k === k); const v = I[k]; $('info').innerHTML = `<div><h1>${v[0]}</h1><p>${v[1]}</p></div><div><h2>The world</h2><p>${v[2]}</p></div><div><h2>For and against</h2><p>${v[3]}</p><p>${v[4]}</p></div>`; Cut.take(k); };
+if (!gl) $('info').textContent = 'This page needs a browser with WebGL 2.'; else {
+nav.onclick = e => { const b = e.target.closest('button'); if (b) { show(b.dataset.k); b.blur(); } };
+$('play').onclick = e => { playing = !playing; playing ? Cut.play() : Cut.demo(); box.classList.toggle('play', playing); e.target.textContent = playing ? 'Back to the demo' : 'Play'; e.target.blur(); };
+$('snd').onclick = e => { Snd.on = !Snd.on; e.target.textContent = Snd.on ? 'Sound on' : 'Sound off'; e.target.blur(); };
+$('full').onclick = async e => { e.target.blur(); try { await box.requestFullscreen(); } catch (_) { e.target.hidden = true; } };
+addEventListener('keydown', e => { const k = Object.keys(I)['12345'.indexOf(e.key)]; if (k && e.key.length === 1) show(k); });
+show('lampshade'); }
+}</script></body></html>

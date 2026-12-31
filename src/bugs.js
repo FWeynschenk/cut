@@ -86,6 +86,14 @@ Object.assign(A, {
     up: seg(13, 17, MA.leaf), fore: seg(19, 11, MA.pale), claw: seg(13, 1, MA.gold), leg: [seg(8, 5, MA.deep), seg(5, 2, MA.leaf)], spike: [P([[0, -5], [22, 0], [0, 5]], MA.gold)], knee: [P(circ(0, 0, 8, 9), MA.gold)],
   },
 });
+// The hand is smoked glass, almost black. Only the bell shines.
+const SN = { skin: pal('3a2f66 463a78 2e2554 54468a'), dark: pal('221a42 2a2150 1a1434'), nail: pal('b8a8e0 cfc0f0'), cuff: pal('a8a0c8 c4bcdc 8c84b0'), coat: pal('15112c 1d1838 100c22 241d44'), brass: ['7a4c14', 'a8701c', 'd89c30', 'f8dc88', 'e0a838', 'b87c20', '8a5818', '64400f'].map(c => pal(c)[0]) };
+Object.assign(A, {
+  bell: (() => { const w = [22, 27, 40, 66, 106], y = [-190, -150, -100, -46, 0], n = 8, o = []; for (let j = 0; j < 4; j++) for (let i = 0; i < n; i++) { const X = (k, r) => -Math.cos(k / n * Math.PI) * w[r], dip = (k, r) => Math.sin(k / n * Math.PI) * w[r] * .17; o.push(P([[X(i, j), y[j] + dip(i, j)], [X(i + 1, j), y[j] + dip(i + 1, j)], [X(i + 1, j + 1), y[j + 1] + dip(i + 1, j + 1)], [X(i, j + 1), y[j + 1] + dip(i, j + 1)]], SN.brass[i], { rnd: .5, glow: j === 3 ? 1.12 : 1 })); } for (let i = 0; i < n; i++) { const X = k => -Math.cos(k / n * Math.PI) * 112, q = k => Math.sin(k / n * Math.PI) * 19; o.push(P([[X(i), q(i)], [X(i + 1), q(i + 1)], [X(i + 1), q(i + 1) + 13], [X(i), q(i) + 13]], SN.brass[(i + 7) % 8], { rnd: .5, glow: 1.25 })); } o.push(P(circ(0, -200, 19, 12), SN.brass[3], { glow: 1.1 })); return o; })(),
+  rod: seg(8, 8, [SN.brass[2], SN.brass[4]], 1), sleeve: [seg(66, 82, SN.coat, 1.04), seg(82, 100, SN.coat, 1.04), seg(100, 124, SN.coat, 1.04)], cuff: seg(60, 68, SN.cuff, 1.06), wrist: seg(38, 46, SN.skin, .94),
+  palm: facet('M-8 -80 C30 -104 78 -88 92 -50 C104 -10 96 48 70 78 C40 96 4 88 -10 66 C-22 20 -22 -40 -8 -80', 9, [...SN.skin, ...SN.dark], 12),
+  fin: [seg(17, 19, SN.skin), seg(19, 15, SN.skin)], nail: [P('M-9 -9 C4 -12 13 -6 14 0 C13 6 4 12 -9 9', SN.nail)], stump: seg(17, 13, SN.dark), big: [seg(46, 40, SN.dark), seg(40, 34, SN.dark), seg(34, 22, SN.skin)], bigNail: [P('M-20 -14 C6 -18 24 -10 26 0 C24 10 6 18 -20 14', SN.nail)], knob: [P(circ(0, 0, 41, 11), SN.dark)], back: facet('M-120 -70 C-60 -110 70 -108 124 -66 C146 -10 138 60 96 84 C40 60 -40 60 -98 84 C-140 50 -146 -10 -120 -70', 11, [...SN.dark, ...SN.skin], 14),
+});
 const scaled = new Map();
 // segment panes are drawn in unit size; bake sizes so the streaks in the glass keep their scale
 const sized = (ps, sx, sy) => { const k = `${sx | 0},${sy | 0}`; let m = scaled.get(ps); if (!m) scaled.set(ps, m = new Map()); let v = m.get(k); if (!v) m.set(k, v = xf(ps, q => [q[0] * sx, q[1] * sy])); return v; };
@@ -162,6 +170,24 @@ export function owlFig(e, t) {
   for (const i of [0, 1]) { const sd = i ? 1 : -1, row = (list, n, L, x, y, a0, a1, own) => { for (let k = 0; k < n; k++) { if (own && k < lost[i]) continue; const a = lerp(lerp(a0, a1, k / (n - 1)), 1.25, 1 - sp) + fl * (.4 + .6 * (1 - k / (n - 1))), l = L * (.70 + .30 * Math.sin((k + 1.2) / (n + .6) * Math.PI)); const q = [sized(list[k % list.length], l, 1), mul(M, mat(sd * x, y, sd > 0 ? a : Math.PI - a)), { glow: g, lead: 1.8 }]; if (own) { q[3] = i; q[4] = k; } out.push(q); } }; row(W.prim, 9, 292, 34, -12, -.68, .82, 1); row(W.sec, 7, 176, 28, -14, -.6, .9); row(W.cov, 5, 104, 22, -16, -.5, 1); }
   for (const s of [-1, 1]) out.push([W.claw, mul(M, mat(s * 25, 84)), { glow: g * 1.1, lead: 1.8 }]);
   out.push([W.body, M, { glow: g, lead: 1.9 }], [W.head, M, { glow: g * 1.03, lead: 1.9 }]); return out;
+}
+
+// The snuffer itself, by its mouth.
+export const bellFig = (B, glow = .8) => [[A.bell, mat(B.x, B.y, B.a), { glow, lead: 2 }]];
+// The hand around the rod. A piece of a finger carries which finger it is.
+export function handFig(B, [x, y, a], t, glow = .8, loose = false) {
+  const s = B.side, out = [], M = mul(mat(x, y, a + Math.PI / 2), mat(0, 0, 0, s, 1)), w = p => app(M, p), o = { glow, lead: 2 }, tr = loose ? 0 : Math.sin(t * 3) * 2, far = (ps, p, q) => { const k = out.length; join(out, ps, p, q, { glow: glow * .8, lead: 2.2 }); for (let i = k; i < out.length; i++) out[i][4] = 'far'; };
+  const W = w([62, -58]), dir = [s * .50, -.866], along = d => [W[0] + dir[0] * d, W[1] + dir[1] * d]; far(A.sleeve[2], along(420), along(640)); far(A.sleeve[1], along(230), along(424)); far(A.sleeve[0], along(92), along(234)); join(out, A.wrist, w([42, -24]), along(74), o); join(out, A.cuff, along(56), along(104), { glow, lead: 2 });
+  out.push([A.palm, M, o]); if (!loose) { const c = [B.x + Math.sin(B.a) * 200, B.y - Math.cos(B.a) * 200]; join(out, A.rod, c, w([0, -138]), { glow: glow * 1.1, lead: 1.8 }); }
+  const tag = (i, n) => { for (let k = n; k < out.length; k++) out[k][3] = i; };
+  for (let i = 0; i < 4; i++) { const yy = -54 + i * 37, n = out.length, k = w([58, yy]); if (!B.fing[i]) { join(out, A.stump, k, w([30, yy]), o); continue; } const m = loose ? w([-24, yy - 16 + i * 6]) : w([-26, yy - 5]), e = loose ? w([-84, yy - 30 + i * 18]) : w([-50 + i * 3, yy + 13 + tr]), q = loose ? 1 : .46; join(out, A.fin[0], k, m, o); join(out, A.fin[1], m, [m[0] + (e[0] - m[0]) * (q + .54), m[1] + (e[1] - m[1]) * (q + .54)], o); out.push([A.nail, mat(e[0], e[1], Math.atan2(e[1] - m[1], e[0] - m[0]), .9), { glow: glow * 1.15, lead: 1.5 }]); tag(i, n); }
+  { const n = out.length, k = w([44, -84]); if (!B.fing[4]) join(out, A.stump, k, w([24, -92]), o); else { const m = loose ? w([4, -128]) : w([2, -98]), e = loose ? w([-26, -176]) : w([-38, -84 + tr]); join(out, A.fin[0], k, m, o); join(out, A.fin[1], m, e, o); out.push([A.nail, mat(e[0], e[1], Math.atan2(e[1] - m[1], e[0] - m[0]), .95), { glow: glow * 1.15, lead: 1.5 }]); tag(4, n); } }
+  return out;
+}
+// The other hand: finger and thumb, coming together from above.
+export function pinchFig(P, t, glow = .85) {
+  const [x, y] = P.to, g = P.gap, out = [], o = { glow, lead: 2.2 }, K = [x + 16, y - 560]; join(out, A.sleeve[2], [K[0] + 6, K[1] - 60], [K[0] + 70, K[1] - 400], { glow: glow * .8, lead: 2.2 }); join(out, A.cuff, [K[0] + 4, K[1] - 62], [K[0] + 14, K[1] - 112], { glow, lead: 2 }); out.push([A.back, mat(K[0], K[1], .06), o]);
+  for (const s of [-1, 1]) { const a = [K[0] + s * 88, K[1] + 40], b = [x + s * (118 + 70 * g), y - 300], c = [x + s * (58 + 96 * g), y - 108], e = [x + s * (20 + 118 * g), y + 6]; join(out, A.big[0], a, b, o); join(out, A.big[1], b, c, o); out.push([A.knob, mat(b[0], b[1]), o]); join(out, A.big[2], c, e, o); out.push([A.bigNail, mat(e[0] - s * 0, e[1] - 14, Math.atan2(e[1] - c[1], e[0] - c[0]), .9), { glow: glow * 1.15, lead: 1.7 }]); } return out;
 }
 
 // The mantis from the side. Pieces of an arm carry which arm it is, and how far out they sit.

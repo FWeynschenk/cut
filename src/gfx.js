@@ -4,7 +4,7 @@ import { PW, PH, RAD, panes, picture, view, light } from './lamp.js';
 
 let gl, canvas, bg, glass, down, upS, final, texId, texLead, texCol, texLit, litData, vao, buf, scene, bloom = [], hdr;
 const CAP = 180000, F = 13, data = new Float32Array(CAP * F); let nv = 0;
-export const fx = { t: 0, shake: 0, flash: 0, hurt: 0, slow: 0, gain: 1, calm: 0, exposure: 1 };
+export const fx = { t: 0, shake: 0, flash: 0, hurt: 0, slow: 0, gain: 1, calm: 0, exposure: 1, dawn: 0 };
 export const lamps = [], shades = [];                          // lights in front of the glass, shadows behind it
 
 const MAP = `const float RAD=${RAD.toFixed(3)},PW=${PW}.,PH=${PH}.,Y0=-.035,SC=.885/860.,KE=.062; float wid(float y){return .5+.17*y;} `;
@@ -20,14 +20,14 @@ vec3 opal(vec3 c,vec2 q,float r,out float relief){ float a=r*3.14159,s=sin(a),k=
 const FULL = `#version 300 es
 out vec2 uv; void main(){ vec2 p=vec2(gl_VertexID%2*4-1,gl_VertexID/2*4-1); uv=p*.5+.5; gl_Position=vec4(p,0,1);} `;
 
-const BG = HEAD + MAP + `in vec2 uv; out vec4 o; uniform highp sampler2D I,D,C,E; uniform vec4 V; uniform vec2 sh; uniform float t,share,gain,calm; uniform vec4 L[28]; uniform vec4 K[28]; uniform vec4 S[18]; uniform int nl,ns; uniform float snow;
+const BG = HEAD + MAP + `in vec2 uv; out vec4 o; uniform highp sampler2D I,D,C,E; uniform vec4 V; uniform vec2 sh; uniform float t,share,gain,calm; uniform vec4 L[28]; uniform vec4 K[28]; uniform vec4 S[18]; uniform int nl,ns; uniform float snow,dawn;
 float rain(vec2 p){ vec2 q=p*vec2(46.,7.); float c=floor(q.x); q.y-=t*(1.3+h(vec2(c,1.))*1.6)+h(vec2(c,4.))*9.; float d=fract(q.y); return smoothstep(.0,.08,d)*smoothstep(.5,.08,d)*smoothstep(.5,.2,abs(fract(q.x)-.5))*step(.62,h(vec2(c,floor(q.y)))); }
 float flakes(vec2 p){ float s=0.; for(int i=0;i<3;i++){ float k=float(i); vec2 q=p*(5.+k*3.5); q.y-=t*(.9+k*.35); q.x+=sin(t*.5+k*2.+q.y*.7)*.45; vec2 c=floor(q),f=fract(q)-.5; f+=vec2(h(c+k),h(c+k+7.))*.6-.3; s+=smoothstep(.17,.05,length(f))*step(.35,h(c+k+3.)); } return s; }
-vec3 windowLight(vec2 p){ vec2 a=abs(p); float fr=smoothstep(1.02,.99,a.x)*smoothstep(1.02,.99,a.y); float bars=smoothstep(.03,.06,abs(p.x))*smoothstep(.02,.04,abs(abs(p.y+.1)-.45)); float cl=fbm(p*1.6+t*.01); vec3 c=mix(vec3(.05,.085,.17),vec3(.20,.29,.46),cl*(.9-.35*p.y)); c+=vec3(.5,.62,.85)*smoothstep(.17,.13,length((p-vec2(.42,-.52))*vec2(1.,1.7)))*.9; c+=vec3(.25,.34,.5)*(snow>1.5?0.:snow>.5?flakes(p)*1.5:rain(p)); return c*fr*bars; }
+vec3 windowLight(vec2 p){ vec2 a=abs(p); float fr=smoothstep(1.02,.99,a.x)*smoothstep(1.02,.99,a.y); float bars=smoothstep(.03,.06,abs(p.x))*smoothstep(.02,.04,abs(abs(p.y+.1)-.45)); float cl=fbm(p*1.6+t*.01); vec3 c=mix(vec3(.05,.085,.17),vec3(.20,.29,.46),cl*(.9-.35*p.y)); c=mix(c,mix(vec3(1.25,.62,.26),vec3(.62,.42,.62),smoothstep(.9,-.8,p.y+.25*cl)),dawn); c+=vec3(1.6,1.0,.5)*exp(-length((p-vec2(.25,.75))*vec2(.9,1.6))*2.2)*dawn; c+=vec3(.5,.62,.85)*smoothstep(.17,.13,length((p-vec2(.42,-.52))*vec2(1.,1.7)))*.9*(1.-.8*dawn); c+=vec3(.25,.34,.5)*(snow>1.5?0.:snow>.5?flakes(p)*1.5:rain(p))*(1.-dawn); return c*fr*bars; }
 vec3 room(vec2 q){ vec2 p=vec2((q.x-.5)*1.7778,q.y); float lit=share*(.45+.55*gain);
   float d=length((p-vec2(0.,.55))*vec2(.8,1.)); vec3 lampC=vec3(1.,.62,.30)*lit;
   vec2 w=vec2(p.x*5.2,p.y*3.4); w.x+=.5*mod(floor(w.y),2.); vec2 f=fract(w)-.5; float stem=smoothstep(.035,.0,abs(f.x-.16*sin(f.y*6.28))); float leaf=smoothstep(.02,.0,length(f*vec2(1.,1.9)-vec2(.17*sign(f.y),.0))-.16); float paper=.85+.13*max(stem,leaf*.8)+.2*fbm(p*9.);
-  vec3 c=vec3(.036,.042,.074)*paper*(1.1-.35*p.y); c+=vec3(.20,.105,.055)*paper*lampC*2.2*exp(-d*1.15);
+  vec3 c=mix(vec3(.036,.042,.074),vec3(.115,.074,.070),dawn)*paper*(1.1-.35*p.y); c+=vec3(.34,.16,.07)*dawn*paper*exp(-length((p-vec2(-1.02,.3))*vec2(.8,1.))*1.7); c+=vec3(.20,.105,.055)*paper*lampC*2.2*exp(-d*1.15);
   vec2 wn=(p-vec2(-1.02,.30))/vec2(.30,.56); vec3 wl=windowLight(wn); vec2 aw=abs(wn); c=mix(c,wl*.75+lampC*.05,step(max(aw.x,aw.y),1.)); float fr=step(max(aw.x-.0,aw.y),1.09)*step(1.,max(aw.x,aw.y)); c=mix(c,vec3(.035,.028,.03)+lampC*.16*exp(-d),fr); c+=vec3(.05,.08,.14)*exp(-length((p-vec2(-1.02,.3))*vec2(1.4,1.))*2.2)*.5;
   float ty=1.30; if(q.y>ty){ float z=1./(q.y-ty+.16); vec2 g=vec2(p.x*z*.55,z); float grain=fbm(vec2(g.x*2.2+fbm(g*vec2(1.,3.)),g.y*9.)); vec3 wd=mix(vec3(.028,.017,.013),vec3(.070,.040,.026),grain); float pool=exp(-pow(length(vec2(p.x*.95,(q.y-1.50)*2.8)),2.)*1.1); c=wd*(.6+vec3(1.,.66,.36)*lit*11.*pool)+vec3(.020,.032,.060)*exp(-pow((p.x+1.0+.35*(q.y-ty))*2.6,2.))*1.6; c+=vec3(1.,.55,.22)*lit*.06*exp(-pow(p.x*2.,2.))*smoothstep(.5,.0,q.y-ty); c*=1.-.75*exp(-pow(length(vec2(p.x*2.1,(q.y-1.485)*9.)),2.)); }
   // stem and foot
@@ -45,7 +45,7 @@ void main(){ vec2 u=vec2(uv.x,1.-uv.y); u=(u-.5-sh)/V.y+V.zw; float cam=V.x,w=wi
       float cover=1.; for(int i=0;i<ns;i++){ vec2 d=q-S[i].xy; float l=length(d)/S[i].z; cover*=1.-S[i].w*smoothstep(1.35,.55,l); }
       float fl=1.+.018*sin(t*13.)+.012*sin(t*29.7);
       vec3 bulb=vec3(1.20,1.0,.74)*glow*fl*(lit*cover)*gain; vec3 burst=vec3(1.5,1.2,.85)*hot*(.25+.75*cover)*(.4+.6*glow);
-      vec3 moon=vec3(.070,.100,.180)*(.55+.55*ct);
+      vec3 moon=mix(vec3(.070,.100,.180),vec3(.26,.17,.12),dawn)*(.55+.55*ct);
       vec3 spill=vec3(0); float occ=0.; for(int i=0;i<nl;i++){ vec2 d=q-L[i].xy; float l2=dot(d,d)/(L[i].z*L[i].z); if(l2<9.){ float e=exp(-l2*1.6); spill+=K[i].rgb*e; occ=max(occ,L[i].w*exp(-l2*2.6)); } }
       bulb*=1.-.80*occ; vec3 lum=bulb+burst+moon+spill; c=g*lum; { float y=dot(c,vec3(.32,.55,.13)); c=mix(c,y*mix(vec3(.62,.74,1.12),vec3(.95,.86,.98),smoothstep(.05,.5,y)),calm*.36); }
       // the surface of the glass: every pane tilts a little, so the window breaks up in it
@@ -151,7 +151,7 @@ export function render(hero = [.5, .5]) {
   panes.forEach((p, i) => { litData[i * 4] = Math.min(255, p.lit * 255); litData[i * 4 + 1] = Math.min(255, p.hot * 127); litData[i * 4 + 2] = p.hole ? 255 : 0; }); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texLit); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 64, litData.rows, gl.RGBA, gl.UNSIGNED_BYTE, litData);
   gl.bindFramebuffer(gl.FRAMEBUFFER, scene.ms); gl.viewport(0, 0, w, h); gl.disable(gl.BLEND); gl.bindVertexArray(null); gl.useProgram(bg.p);
   bind(bg, 0, 'I', texId); bind(bg, 1, 'D', texLead); bind(bg, 2, 'C', texCol); bind(bg, 3, 'E', texLit); gl.uniform4f(bg.u('V'), ...V); gl.uniform2f(bg.u('sh'), ...sh); gl.uniform1f(bg.u('t'), fx.t % 1000); gl.uniform1f(bg.u('share'), light.share); gl.uniform1f(bg.u('gain'), fx.gain); gl.uniform1f(bg.u('calm'), fx.calm); gl.uniform1f(bg.u('snow'), { owl: 1, poppy: 2 }[picture.name] || 0);
-  gl.uniform1i(bg.u('nl'), lamps.length); gl.uniform1i(bg.u('ns'), shades.length); if (lamps.length) { gl.uniform4fv(bg.u('L[0]'), lamps.flatMap(l => l.slice(0, 4))); gl.uniform4fv(bg.u('K[0]'), lamps.flatMap(l => l.slice(4))); } if (shades.length) gl.uniform4fv(bg.u('S[0]'), shades.flat()); tri();
+  gl.uniform1f(bg.u('dawn'), fx.dawn); gl.uniform1i(bg.u('nl'), lamps.length); gl.uniform1i(bg.u('ns'), shades.length); if (lamps.length) { gl.uniform4fv(bg.u('L[0]'), lamps.flatMap(l => l.slice(0, 4))); gl.uniform4fv(bg.u('K[0]'), lamps.flatMap(l => l.slice(4))); } if (shades.length) gl.uniform4fv(bg.u('S[0]'), shades.flat()); tri();
   gl.useProgram(glass.p); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.uniform4f(glass.u('V'), ...V); gl.uniform2f(glass.u('sh'), ...sh); gl.uniform1f(glass.u('t'), fx.t % 1000); gl.uniform1f(glass.u('share'), light.share); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, nv * F); gl.drawArrays(gl.TRIANGLES, 0, nv); gl.bindVertexArray(null); gl.disable(gl.BLEND);
   gl.bindFramebuffer(gl.READ_FRAMEBUFFER, scene.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, scene.fb); gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
   gl.useProgram(down.p); let src = scene; bloom.forEach((b, i) => { gl.bindFramebuffer(gl.FRAMEBUFFER, b.fb); gl.viewport(0, 0, b.w, b.h); bind(down, 0, 'T', src.tex); gl.uniform2f(down.u('px'), 1 / src.w, 1 / src.h); gl.uniform1f(down.u('first'), i ? 0 : 1); tri(); src = b; });

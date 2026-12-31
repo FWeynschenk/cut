@@ -19,7 +19,9 @@ export function unproject(u, v) {
   return [view.cam + th * RAD, (v - Y0 - KE * Math.cos(th)) / SC];
 }
 
+export const HOLE = [1148, 300, -.42];                          // your own place in the water lily lamp
 const O = {
+  home: pal('70dcd8 a8ecf0 38b8c8 d8f4f0 f4f0e4'),
   dusk: pal('6a5aa8 8a78c4 5c66b0'), lav: pal('a48cc8 c0a0d8 8c7cc0'), rose: pal('e87890 dc8cb0 f0a0a0'), sky: pal('f8b880 f4a070 f8d49a'), sun: pal('fff0c0 ffe08a ffd070'),
   hill: pal('5a6aa0 7a78b0 4a7a98'), water: pal('2a90a0 3cae a8 1f7098'.replace('3cae a8', '3caea8')), deep: pal('164e78 1c6080 123f68 20708c'), glint: pal('f8c070 f0a080 ffe0a0'),
   leaf: pal('5a9a3a 8abc48 3c8040 b4cc58'), dark: pal('2c6440 1e5046 40783c'), petal: pal('fff2e8 ffdce0 f8b0c8 fff8f0'), gold: pal('f0b030 ffd070 e09024'),
@@ -35,7 +37,7 @@ const petal = 'M0 0 C14 -40 52 -52 82 -30 C100 -12 100 12 82 30 C52 52 14 40 0 0
 const grid = (nx, ny, y0, dy, r) => { const S = []; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) S.push([(i + (j % 2) * .5 + r() * .5) * PW / nx, y0 + j * dy + r() * dy * .5]); return S; };
 // The pictures. Autumn has a spider in it that will not stay there.
 const SCENES = {
-  lily({ add, at, cells, pk, r }) {
+  lily({ add, at, cells, pk, r, mark }) {
     const HZ = 452, suns = [675, 2025];
     const S = []; for (let j = 0; j < 7; j++) for (let i = 0; i < 22; i++) S.push([(i + (j % 2) * .5 + r() * .5) * PW / 22, 36 + j * 64 + r() * 36]);
     const near = x => Math.min(...suns.map(s => { const d = Math.abs(x - s); return Math.min(d, PW - d); }));
@@ -70,6 +72,8 @@ const SCENES = {
       for (let k = 0; k < 5; k++) add(at(path('M0 0 C10 -16 40 -16 58 0 C40 16 10 16 0 0'), x + (r() - .5) * 40, 44 + r() * 26, r() * Math.PI, 1), pk(O.leaf), 3.8);
       for (let y = 0; y < L; y += 19) { const w = 40 * Math.sin(Math.PI * Math.min(1, (y / L) * .8 + .22)) + 3, m = Math.max(1, Math.round(w / 12)); for (let k = 0; k < m; k++) add(at(path('M0 -13 C11 -12 14 4 0 14 C-14 4 -11 -12 0 -13'), x + (m > 1 ? (k / (m - 1) - .5) * 2 * w : 0) + (r() - .5) * 7, 72 + y + (r() - .5) * 8, (r() - .5) * .7, 1.05), pk(y > L * .72 ? O.wist.slice(9) : O.wist), 3.4); }
     }
+    // Your place in it. It has been empty since you broke loose.
+    mark('me', () => { const [x, y] = HOLE, a = HOLE[2], w = 'M4 -3 C24 -17 62 -21 86 -10 C94 -4 92 7 82 11 C58 18 26 12 4 5', c = Math.cos(a), s = Math.sin(a), L = (u, v) => [x + u * c - v * s, y + u * s + v * c]; for (const [f, u, k] of [[1.95, 0, .92], [-1.95, 0, .92], [1.22, 9, 1], [-1.22, 9, 1]]) { const p = L(u, 0); add(at(path(w), ...p, a + f, k), pk(O.home), 4); } for (let k = 0; k < 6; k++) { const u0 = -16 - k * 17, h = 7 - k * .6; add([L(u0, -h), L(u0 - 17, -h + .6), L(u0 - 17, h - .6), L(u0, h)], pk(O.home), 3.4); } add([L(-16, -9), L(18, -13), L(18, 13), L(-16, 9)], pk(O.home), 3.6); add(circ(...L(28, 0), 13, 10), pk(O.home), 3.6); });
   },
   poppy({ add, at, cells, pk, r, mark }) {
     const C = { top: pal('24383c 1c2c38 30484c'), mid: pal('4c6c64 5c7c6c 3c5c5c'), low: pal('a8b488 c4c890 90a87c'), glow: pal('f4ecb0 fff4c8 e8dc90'), wheat: pal('d8a838 e8c050 c08c28'), field: pal('4c7030 648838 3c5c2c'), deep: pal('24401c 1c3420 30502c'), stem: pal('6c9440 88ac50 4c7434'), red: pal('e02818 f04424 c81820 ff5c30'), dark: pal('a01018 7c0c18'), eye: pal('1c1420 2c1c2c'), pod: pal('98b478 b4c890'), pet: pal('ffb060 ffd890'), mant: pal('a8d048 88b838 c8e468 6c9c30'), gold: pal('ffd850 f0b030') };
@@ -184,7 +188,7 @@ export const use = name => { picture = pictures[name] || paint(name); panes = pi
 let total = 1, clock = 0;
 export const light = {
   share: 0, onLit: null,
-  reset(v = 0) { total = 0; for (const p of panes) { p.hole = p.fade = 0; p.want = p.lit = v; p.hot = 0; p.at = 0; total += p.area; } this.share = v; },
+  reset(v = 0) { total = 0; for (const p of panes) { p.fade = 0; p.hole = p.who === 'me' ? 1 : 0; p.want = p.lit = p.hole ? 0 : v; p.hot = 0; p.at = 0; total += p.area; } this.share = v; },
   // Light everything within r of a point, pane by pane from the middle out.
   add(x, y, r, speed = 850) { let n = 0; for (const p of panes) { if (!p.area) continue; const d = Math.hypot(wrapD(p.x - x), p.y - y); if (d < r) p.fade = 0; if (d < r && !p.want) { p.want = 1; p.at = clock + d / speed + p.rnd * .13; n++; } } return n; },
   flash(x, y, r, v) { for (const p of panes) { const d = Math.hypot(wrapD(p.x - x), p.y - y); if (d < r) p.hot = Math.max(p.hot, v * (1 - d / r)); } },

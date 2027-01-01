@@ -11,12 +11,13 @@ import { Z } from './dawn.js';
 import { P } from './powers.js';
 import { nightName, F } from './nights.js';
 import { record, setNight, collection, hints } from './house.js';
+import { LEVELS, pacer } from './pace.js';
 import * as snd from './sound.js';
 
 const $ = i => document.getElementById(i), stage = $('stage'), canvas = $('game');
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* storage is off: settings last for this visit */ } } };
-const keys = {}; let mouse = null, stick = null, touch = matchMedia('(pointer: coarse)').matches, pad = { aim: false }, paused = false, scale = 1;
-paint('lily'); paint('poppy'); paint('web'); paint('owl'); use('web'); const ok = init(canvas); if (ok) { use('lily'); show(); } if (!ok) $('hint').textContent = 'Cut needs a browser with WebGL 2.';
+const keys = {}; let mouse = null, stick = null, touch = matchMedia('(pointer: coarse)').matches, pad = { aim: false }, paused = false;
+paint('lily'); paint('poppy'); paint('web'); paint('owl'); use('web'); const ok = init(canvas, matchMedia('(pointer: coarse)').matches); if (ok) { use('lily'); show(); } if (!ok) $('hint').textContent = 'Cut needs a browser with WebGL 2.';
 light.onLit = () => { if (!view.flat) snd.play('pane'); }; S.night = record.night; title(); setTimeout(snd.prepare, 50);
 S.calm = store.get('cutCalm') === '1'; let muted = store.get('cutMute') === '1'; snd.mute(muted); S.easy = store.get('cutEasy') === '1';
 
@@ -100,8 +101,12 @@ function inventory() {
 }
 
 // ---- loop ----
-const size = () => { const w = Math.round(cl(canvas.clientWidth * Math.min(2, devicePixelRatio || 1), 640, 2560) * scale), h = Math.round(w * canvas.clientHeight / (canvas.clientWidth || 1)) || Math.round(w * 9 / 16); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; setWide(w / h); } }; new ResizeObserver(size).observe(canvas); size();
-let last = 0, avg = 14, calmT = 0;
-function frame(t) { if (window.__manual) return; requestAnimationFrame(frame); const raw = t - last; last = t; if (raw < 120) avg += (raw - avg) * .04; calmT += raw; if (avg > 21 && scale > .5 && calmT > 900) { scale = Math.max(.5, scale - .12); calmT = 0; avg = 15; size(); } if (paused) readPad(); else input(); if (paused) return; step(Math.min(.033, raw / 1000)); offers(); draw(); words(); }
+// The level of sharpness this device needs is kept for the next time.
+const pace = pacer(cl(Math.round(+store.get('cutSharp')) || 0, 0, 3)); const size = () => { const w = Math.round(cl(canvas.clientWidth * Math.min(2, devicePixelRatio || 1), 640, 2560) * LEVELS[pace.level]), h = Math.round(w * canvas.clientHeight / (canvas.clientWidth || 1)) || Math.round(w * 9 / 16); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; setWide(w / h); } }; new ResizeObserver(size).observe(canvas); size();
+let last = 0, owed = 0;
+function frame(t) {
+  if (window.__manual) return; requestAnimationFrame(frame); const raw = t - last; last = t; if (!paused && pace.tick(raw, !['play', 'boss'].includes(S.mode))) { size(); store.set('cutSharp', pace.level); } if (pace.skip) { owed += raw; return; }
+  const ms = raw + owed, even = pace.half ? pace.period * 2 : pace.period; owed = 0; if (paused) readPad(); else input(); if (paused) return; step(Math.min(.033, (Math.abs(ms - even) < 2.5 ? even : ms) / 1000)); offers(); draw(); words();
+}
 if (ok) requestAnimationFrame(frame);
 if (window.__manual) window.cut = { S, step, draw, slash, input, words, offers, pause, title, startWave, light, view, project, fx, stats, snd, use, show, startAt, record, W, N, G, Z, F, P };

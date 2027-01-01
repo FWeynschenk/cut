@@ -1,6 +1,6 @@
 // Input, the few words on screen, and the loop.
 import { cl } from './geom.js';
-import { paint, use, view, project, unproject, light } from './lamp.js';
+import { paint, use, view, project, unproject, light, setWide, toScreen, fromScreen } from './lamp.js';
 import { init, show, fx, stats } from './gfx.js';
 import { S, step, draw, slash, title, startWave, startAt, reach, reachTo } from './fight.js';
 import { GLASS, PAIRS, ORDER } from './glass.js';
@@ -20,8 +20,15 @@ paint('lily'); paint('poppy'); paint('web'); paint('owl'); use('web'); const ok 
 light.onLit = () => { if (!view.flat) snd.play('pane'); }; S.night = record.night; title(); setTimeout(snd.prepare, 50);
 S.calm = store.get('cutCalm') === '1'; let muted = store.get('cutMute') === '1'; snd.mute(muted); S.easy = store.get('cutEasy') === '1';
 
+// ---- full screen ----
+// On a phone the first touch fills the screen, and you can leave again. An iPhone only does that for a page on the home screen.
+const root = document.documentElement, askFull = root.requestFullscreen || root.webkitRequestFullscreen, isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement), standalone = navigator.standalone === true || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches, iphone = /iPhone|iPod/.test(navigator.userAgent);
+let canFull = !!askFull && (document.fullscreenEnabled ?? document.webkitFullscreenEnabled ?? true), leftFull = false; const fullButton = () => { $('m-full').hidden = standalone || (!canFull && !iphone); $('m-full').textContent = isFull() ? 'Leave full screen' : 'Full screen'; }; fullButton();
+async function goFull(asked) { if (!canFull || standalone || isFull() || (leftFull && !asked)) return; try { await askFull.call(root, { navigationUI: 'hide' }); } catch { leftFull = true; return; } try { await screen.orientation.lock('landscape'); } catch { /* this device turns by itself, or not at all */ } }
+for (const k of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(k, () => { if (!isFull()) leftFull = true; fullButton(); });
+
 // ---- mouse and touch ----
-const at = e => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
+const at = e => { const r = canvas.getBoundingClientRect(); return [fromScreen((e.clientX - r.left) / r.width), (e.clientY - r.top) / r.height]; };
 // Touch: the left thumb flies, the right one aims and cuts. Anywhere on the screen counts, also beside the picture.
 const flying = () => !['title', 'intro'].includes(S.mode) || (S.finished && S.dawn && !S.nest), THROW = 46;
 const ring = $('stick'), knob = $('knob'), setRing = () => { ring.classList.toggle('on', !!stick); if (stick) { ring.style.left = stick.x + 'px'; ring.style.top = stick.y + 'px'; knob.style.transform = `translate(${stick.dx * THROW}px,${stick.dy * THROW}px)`; } else { ring.style.left = ring.style.top = knob.style.transform = ''; } };
@@ -34,7 +41,7 @@ document.addEventListener('pointerdown', e => {
 });
 document.addEventListener('pointermove', e => { if (stick?.id === e.pointerId) steer(e); else if (mouse?.id === e.pointerId) mouse.p = at(e); });
 document.addEventListener('pointercancel', e => { if (stick?.id === e.pointerId) { stick = null; setRing(); } else if (mouse?.id === e.pointerId) { mouse = null; S.aim = null; } });
-document.addEventListener('pointerup', e => { snd.start(); if (stick?.id === e.pointerId) { stick = null; setRing(); return; } if (mouse?.id !== e.pointerId) return; mouse.p = at(e); const t = mouseAim(); mouse = null; S.aim = null; if (t) slash(...t); });
+document.addEventListener('pointerup', e => { if (e.pointerType === 'touch' && !e.target.closest('button,#menu')) setTimeout(goFull); snd.start(); if (stick?.id === e.pointerId) { stick = null; setRing(); return; } if (mouse?.id !== e.pointerId) return; mouse.p = at(e); const t = mouseAim(); mouse = null; S.aim = null; if (t) slash(...t); });
 document.addEventListener('contextmenu', e => { if (!e.target.closest('#menu')) e.preventDefault(); });
 const mouseAim = () => { if (!mouse) return null; if (!mouse.touch) return unproject(...mouse.p); const dx = (mouse.p[0] - mouse.from[0]) * 16 / 9, dy = mouse.p[1] - mouse.from[1], d = Math.hypot(dx, dy); if (d < .02) return null; const L = cl(d * 2100, 130, reachTo(dx, dy)); return [S.H.x + dx / d * L, S.H.y + dy / d * L]; };
 
@@ -53,13 +60,13 @@ export function input() { const p = readPad(), k = [(keys.r ? 1 : 0) - (keys.l ?
 // ---- menu ----
 const WINGS = ' The lit segments of your tail are the cuts you have left, your wings are your lives. Coloured wings carry a power, and lose it when they break. Gentle nights are slower and forgive more. Everything you find in them counts just the same.', HOW = { touch: 'Your left thumb flies. Drag with your right thumb to aim, let go to cut.' + WINGS, keys: 'Hold the mouse button to aim, let go to cut. W A S D to fly. With a gamepad: the left stick flies, hold A or the right trigger to aim.' + WINGS };
 const setMute = v => { muted = v; store.set('cutMute', v ? '1' : '0'); snd.mute(v); $('m-sound').textContent = v ? 'Sound off' : 'Sound on'; };
-export function pause(v) { if (S.mode === 'title' && v && !S.finished && !paused && S.letters.length === 0) return; paused = v; $('menu').hidden = !v; stage.classList.toggle('paused', v); snd.hold(v); if (v) { inventory(); nights(); letGo(); $('how').textContent = touch ? HOW.touch : HOW.keys; $('m-go').focus({ preventScroll: true }); } }
+export function pause(v) { if (S.mode === 'title' && v && !S.finished && !paused && S.letters.length === 0) return; paused = v; $('menu').hidden = !v; stage.classList.toggle('paused', v); snd.hold(v); if (v) { inventory(); nights(); letGo(); fullButton(); $('how').textContent = touch ? HOW.touch : HOW.keys; $('m-go').focus({ preventScroll: true }); } }
 setMute(muted); const calm = () => $('m-calm').textContent = S.calm ? 'Screen shake low' : 'Screen shake full'; calm();
 const easy = () => $('m-easy').textContent = S.easy ? 'Gentle nights on' : 'Gentle nights off'; easy(); $('m-easy').onclick = () => { S.easy = !S.easy; store.set('cutEasy', S.easy ? '1' : '0'); easy(); if (S.easy && S.mode !== 'title') S.H.lead = Math.max(S.H.lead || 0, 2); inventory(); };
 $('m-go').onclick = () => pause(false); $('m-sound').onclick = () => setMute(!muted); $('m-calm').onclick = () => { S.calm = !S.calm; store.set('cutCalm', S.calm ? '1' : '0'); calm(); };
 $('m-again').onclick = () => { pause(false); S.finished = false; S.got = []; title(); S.night = record.night; };
 [['m-summer', 'poppy'], ['m-autumn', 'web'], ['m-winter', 'owl'], ['m-dawn', 'dawn']].forEach(([id, n]) => { $(id).onclick = () => { snd.start(); pause(false); S.finished = false; startAt(n); }; });
-$('m-full').onclick = async () => { try { document.fullscreenElement ? await document.exitFullscreen() : await stage.requestFullscreen(); } catch { $('m-full').hidden = true; } }; if (!stage.requestFullscreen) $('m-full').hidden = true;
+$('m-full').onclick = () => { if (!canFull) { $('m-full').textContent = 'Tap Share, then Add to Home Screen'; return; } if (isFull()) { leftFull = true; (document.exitFullscreen || document.webkitExitFullscreen).call(document); } else { leftFull = false; goFull(true); } };
 $('pause').onclick = () => pause(true);
 
 // Every night you have won opens the next one.
@@ -70,7 +77,7 @@ const lostLine = L => { const k = L.boss - 1, cuts = L.boss === 1 ? 'one cut' : 
 const found = () => { const n = S.got.map(k => GLASS[k].name), l = n.length > 5 ? [...n.slice(0, 4), `${n.length - 4} more`] : n; return n.length ? `New glass: ${l.join(', ').replace(/, ([^,]*)$/, ' and $1')}\n` : ''; };
 let shown = '';
 const hint = () => { const h = hints(); return h.length ? `Still hidden: ${low(h[(S.deaths + S.hits) % Math.min(3, h.length)])}\n` : ''; }, low = s => s[0].toLowerCase() + s.slice(1);
-function words() { let s = S.say?.s || ''; if (S.mode === 'title') s = S.lost ? `${lostLine(S.lost)}\n${found() || hint()}${S.fails >= 2 && !S.easy ? 'Too fast? Turn on gentle nights in the menu' : 'Cut the word to go again'}` : S.finished ? `${Math.floor(S.time / 60)}:${String(Math.floor(S.time % 60)).padStart(2, '0')} · longest chain ${S.best} · hit ${S.hits === 1 ? 'once' : S.hits + ' times'}\n${S.nest ? 'You are back in the picture, and the lamp is whole' : S.dawn ? 'Fly back into your place in the picture, or stay loose' : ''}\nCut the word to go outside` : S.sky ? `The night is over\n${found()}${S.night > 1 ? `Cut the word for night ${S.night}: ${nightName(S.night)}` : 'Cut the word to go again'}` : S.night > 1 ? `Night ${S.night}: ${nightName(S.night)}\nCut the word to begin` : touch ? 'Drag to aim through the word, let go' : 'Hold the mouse button, aim through the word, let go'; else if (S.mode === 'play' && !S.lamp && S.wave === 0 && S.time < 9 && S.time > 3.6) s = touch ? 'Fly with your left thumb, cut with your right' : 'Fly with W A S D';
+function words() { let s = S.say?.s || ''; if (S.mode === 'title') s = S.lost ? `${lostLine(S.lost)}\n${found() || hint()}${S.fails >= 2 && !S.easy ? 'Too fast? Turn on gentle nights in the menu' : 'Cut the word to go again'}` : S.finished ? `${Math.floor(S.time / 60)}:${String(Math.floor(S.time % 60)).padStart(2, '0')} · longest chain ${S.best} · hit ${S.hits === 1 ? 'once' : S.hits + ' times'}\n${S.nest ? 'You are back in the picture, and the lamp is whole' : S.dawn ? 'Fly back into your place in the picture, or stay loose' : ''}\nCut the word to go outside` : S.sky ? `The night is over\n${found()}${S.night > 1 ? `Cut the word for night ${S.night}: ${nightName(S.night)}` : 'Cut the word to go again'}` : S.night > 1 ? `Night ${S.night}: ${nightName(S.night)}\nCut the word to begin` : touch ? `Drag to aim through the word, let go${iphone && !standalone && !canFull ? '\nFor full screen: Share, then Add to Home Screen' : ''}` : 'Hold the mouse button, aim through the word, let go'; else if (S.mode === 'play' && !S.lamp && S.wave === 0 && S.time < 9 && S.time > 3.6) s = touch ? 'Fly with your left thumb, cut with your right' : 'Fly with W A S D';
   stage.classList.toggle('thumbs', touch && flying() && !paused); $('stick').classList.toggle('rest', touch && !S.flown && S.mode === 'play' && S.time > 1.2 && !paused); if (s !== shown) { shown = s; const h = $('hint'); h.classList.remove('on'); if (s) setTimeout(() => { if (shown === s) { h.textContent = s; h.classList.toggle('home', view.flat === 2); h.classList.add('on'); } }, h.textContent ? 260 : 0); } }
 
 // The three pieces on offer, each with its words under it.
@@ -78,7 +85,7 @@ const tags = [...$('offers').children]; let tagged = '';
 function offers() {
   const key = S.offers.map(o => (o.pic || '') + o.k + o.lv).join(); $('offers').classList.toggle('doors', S.mode === 'doors'); if (key !== tagged) { tagged = key; tags.forEach((el, i) => { const o = S.offers[i]; el.hidden = !o; if (!o) return; el.replaceChildren(...[['b', o.name], ['span', o.text], ['i', o.pair], ['em', o.over]].filter(x => x[1]).map(([t, x]) => { const n = document.createElement(t); n.textContent = x; return n; })); el.style.setProperty('--c', css(o.k)); }); }
   const A = S.aim, H = S.H; let best = null, m = S.offers[0]?.r || 74; for (const o of S.offers) { o.on = false; if (A) { const dx = A[0] - H.x, dy = A[1] - H.y, L = Math.hypot(dx, dy) || 1, k = cl(L, 130, reach()) + 46, u = cl(((o.x - H.x) * dx + (o.y - H.y) * dy) / L, 0, k), d = o.r ? Math.abs(H.x + dx / L * cl((o.x - H.x) / (dx / L || 1e-6), 0, k) - o.x) : Math.hypot(H.x + dx / L * u - o.x, H.y + dy / L * u - o.y); if (d < m) { m = d; best = o; } } } if (best) best.on = true;
-  S.offers.forEach((o, i) => { const [u, v] = project(o.x, o.ly ?? o.y + 78), e = tags[i].style; e.left = u * 100 + '%'; e.top = v * 100 + '%'; e.opacity = cl(o.t * 3, 0, 1) * (best && best !== o ? .78 : 1); });
+  S.offers.forEach((o, i) => { const [u, v] = project(o.x, o.ly ?? o.y + 78), e = tags[i].style; e.left = toScreen(u) * 100 + '%'; e.top = v * 100 + '%'; e.opacity = cl(o.t * 3, 0, 1) * (best && best !== o ? .78 : 1); });
 }
 const css = k => `rgb(${GLASS[k].light.map(v => Math.round((v * .75 + .25) * 255))})`;
 // In the menu: what is in your wings now, the safest first.
@@ -93,7 +100,7 @@ function inventory() {
 }
 
 // ---- loop ----
-const size = () => { const w = Math.round(cl(canvas.clientWidth * Math.min(2, devicePixelRatio || 1), 640, 2560) * scale); if (canvas.width !== w) { canvas.width = w; canvas.height = Math.round(w * 9 / 16); } }; new ResizeObserver(size).observe(canvas); size();
+const size = () => { const w = Math.round(cl(canvas.clientWidth * Math.min(2, devicePixelRatio || 1), 640, 2560) * scale), h = Math.round(w * canvas.clientHeight / (canvas.clientWidth || 1)) || Math.round(w * 9 / 16); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; setWide(w / h); } }; new ResizeObserver(size).observe(canvas); size();
 let last = 0, avg = 14, calmT = 0;
 function frame(t) { if (window.__manual) return; requestAnimationFrame(frame); const raw = t - last; last = t; if (raw < 120) avg += (raw - avg) * .04; calmT += raw; if (avg > 21 && scale > .5 && calmT > 900) { scale = Math.max(.5, scale - .12); calmT = 0; avg = 15; size(); } if (paused) readPad(); else input(); if (paused) return; step(Math.min(.033, raw / 1000)); offers(); draw(); words(); }
 if (ok) requestAnimationFrame(frame);

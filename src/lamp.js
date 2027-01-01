@@ -6,7 +6,10 @@ export const TOP = 78, BOTTOM = 790;                            // where there i
 const AK = 1.5, Y0 = -.035, SC = .885 / PH, KE = .062;          // atlas scale; height, ellipse of the rings
 const wid = y => .5 + .17 * y;
 
-export const view = { cam: 0, zoom: 1, cx: .5, cy: .5, sx: 0, sy: 0, flat: 0 };
+// Everything is placed in a picture of 16 by 9. On a wider screen that picture gets more room on both sides: 'wide' is how much wider the screen is.
+export const view = { cam: 0, zoom: 1, cx: .5, cy: .5, sx: 0, sy: 0, flat: 0, wide: 1, side: 0 };
+export const setWide = aspect => { view.wide = Math.max(1, aspect * 9 / 16); view.side = Math.min(.06, (view.wide - 1) / 2); };
+export const toScreen = u => (u - .5) / view.wide + .5, fromScreen = u => (u - .5) * view.wide + .5;
 export const FLAT = .00106;                                       // in the hallway nothing is round: height of the screen per unit
 export const wrapD = d => d - Math.round(d / PW) * PW;
 // Surface to screen (0..1) and back.

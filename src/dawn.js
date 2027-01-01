@@ -2,7 +2,7 @@
 // It is a shadow. Your blade only catches it where there is light behind it.
 import { TAU, R, cl, lerp, ease, mat, rigid } from './geom.js';
 import { PW, TOP, view, light, project, wrapD, HOLE } from './lamp.js';
-import { fx, band as ribbon, streak, dot, lampAt, shadeAt } from './gfx.js';
+import { fx, band as ribbon, streak, dot, lampAt, shadeAt, flick } from './gfx.js';
 import { handFig, bellFig, pinchFig } from './bugs.js';
 import { play, band } from './sound.js';
 import { S, RAD, DARK, FOE, HERO, later, say, hurt, spawn, kill, score, spray, world, distTo, finale, crumble, edge, put, pace } from './fight.js';
@@ -95,9 +95,9 @@ export function dawnStep(dt) { if (Z.boss && !(S.still > 0)) handStep(dt); nestS
 export function shadeDawn() { const B = Z.boss; if (!B) return; const g = grip(B); if (B.st === 'aim' || B.st === 'drop') for (const y of [210, 420, 630]) shadeAt(B.to, y, 122, .35 + .5 * B.warn); else if (B.st === 'rest' && !B.lit) shadeAt(g[0], g[1], 120, .4); if (B.pin) shadeAt(...B.pin.to, 150, .5); }
 export function drawDawn(t) {
   if (S.finished && S.mode === 'title' && S.dawn && !S.nest) { const h = holeAt(), u = .6 + .4 * Math.sin(fx.t * 2.6); lampAt(h[0], h[1], 190, HERO, .35 * u); for (let i = 0; i < 28; i += 2) { const a = i / 28 * TAU + fx.t * .25, b = a + TAU / 28, r = 118 + 5 * u; streak([[h[0] + Math.cos(a) * r, h[1] + Math.sin(a) * r, 4, .95], [h[0] + Math.cos(b) * r, h[1] + Math.sin(b) * r, 4, .95]], HERO, 2.2); } }
-  const B = Z.boss; if (!B) return; const g = grip(B), open = B.st === 'rest' && S.mode === 'boss', wd = B.st === 'aim' || B.st === 'swing' ? B.warn : 0, hot = .5 + .5 * Math.sin(t * 46), free = B.st === 'free';
+  const B = Z.boss; if (!B) return; const g = grip(B), open = B.st === 'rest' && S.mode === 'boss', wd = B.st === 'aim' || B.st === 'swing' ? B.warn : 0, hot = .5 + .5 * flick(t * 46), free = B.st === 'free';
   // where it will come down, and which way it will swing
-  if (B.st === 'aim') { const x = B.to, w = lerp(180, 106, ease(Math.min(1, B.warn * 2))), on = B.held ? .75 + .25 * Math.sin(t * 40) : 0; for (const s of [-1, 1]) for (const [k, c, gl] of [[13, DARK, 1], [B.held ? 8 : 4, B.held ? HOT : FOE, B.held ? 2.2 + on : 1.1]]) ribbon(x + s * w, 60, x + s * w, LOW, k, c, gl, .4, .015, B.held ? 1 : .45); ring(x, LOW + 6, w, w * .26, B.held ? 1 : .2); if (B.held) for (const s of [-1, 1]) for (const y of [200, 350, 500]) for (const k of [0, 30]) { const q = x + s * (w + 34 + k + 26 * ((t * 2.2) % 1)); for (const v of [-26, 26]) streak([[q - s * 20, y + v, 1, .8], [q, y, 7, .9]], HOT, 1.9); } }
+  if (B.st === 'aim') { const x = B.to, w = lerp(180, 106, ease(Math.min(1, B.warn * 2))), on = B.held ? .75 + .25 * flick(t * 40) : 0; for (const s of [-1, 1]) for (const [k, c, gl] of [[13, DARK, 1], [B.held ? 8 : 4, B.held ? HOT : FOE, B.held ? 2.2 + on : 1.1]]) ribbon(x + s * w, 60, x + s * w, LOW, k, c, gl, .4, .015, B.held ? 1 : .45); ring(x, LOW + 6, w, w * .26, B.held ? 1 : .2); if (B.held) for (const s of [-1, 1]) for (const y of [200, 350, 500]) for (const k of [0, 30]) { const q = x + s * (w + 34 + k + 26 * ((t * 2.2) % 1)); for (const v of [-26, 26]) streak([[q - s * 20, y + v, 1, .8], [q, y, 7, .9]], HOT, 1.9); } }
   if (B.st === 'swing') { const y = B.lane - 86, o = (t * 900) % 170; for (const s of [-1, 1]) for (const [k, c, gl] of [[12, DARK, 1], [4.5, FOE, 1.2 + 1.6 * wd]]) ribbon(view.cam - 900, y + s * 122, view.cam + 900, y + s * 122, k, c, gl, .4, .015, .3 + .6 * wd); for (let i = -5; i < 6; i++) { const x = view.cam + i * 170 + o * B.dir; for (const v of [-46, 46]) streak([[x - B.dir * 40, y + v, 1, wd * .7], [x, y, 8, wd * .9]], FOE, 1.8); } }
   if (B.pin) { const P = B.pin; if (!P.shut) ring(P.to[0], P.to[1], lerp(150, 78, ease(P.warn || 0)), 0, P.warn || 0); const f = pinchFig(P, t, .85); edge(f, P.shut ? GOLD : FOE, P.shut ? 2 : 1.2 + 1.3 * (P.warn || 0), .03); put(f, { lift: .03 }); lampAt(P.to[0], P.to[1] - 60, 190, P.shut ? [1, .8, .4] : [.6, .4, 1], .35); }
   lampAt(g[0], g[1], 210, open && B.lit ? [1, .8, .4] : [.5, .4, 1], .22 + B.hurt * .7); lampAt(B.x, B.y - 90, 210, [1, .7, .3], free ? .5 + .3 * hot : .2, .6);

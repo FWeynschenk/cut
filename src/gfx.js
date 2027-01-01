@@ -5,7 +5,9 @@ import { PW, PH, RAD, FLAT, panes, picture, pictureOf, view, light } from './lam
 let gl, canvas, bg, hallP, houseP, glass, down, upS, final, texId, texLead, texCol, texLit, litData, baked, bakeFb, bakeP, turns, scene, format, bloom = [], hdr;
 // One record per stroke or triangle, 22 numbers. The graphics card makes the corners out of it.
 const CAP = 40000, F = 22, data = new Float32Array(CAP * F); let nv = 0, turnOf = 0;
-export const fx = { t: 0, shake: 0, flash: 0, hurt: 0, slow: 0, gain: 1, calm: 0, exposure: 1, dawn: 0 };
+export const fx = { t: 0, shake: 0, flash: 0, hurt: 0, slow: 0, gain: 1, calm: 0, exposure: 1, dawn: 0, soft: 0 };
+// Fast flicker, or a steady glow for who asked for soft flashes.
+export const flick = x => fx.soft ? .5 : Math.sin(x);
 export const lamps = [], shades = [];                          // lights in front of the glass, shadows behind it
 
 const MAP = `const float RAD=${RAD.toFixed(3)},PW=${PW}.,PH=${PH}.,Y0=-.035,SC=.885/860.,KE=.062; float wid(float y){return .5+.17*y;} `;
@@ -252,7 +254,7 @@ function drawWall(V, sh) {
 export function render(hero = [.5, .5]) {
   const w = canvas.width, h = canvas.height; if (!scene || scene.w !== w || scene.h !== h) resize(w, h);
   const s = fx.shake, sh = [R(-s, s) / 1280 + view.sx, R(-s, s) / 720 + view.sy], V = [view.cam, view.zoom, view.cx, view.cy];
-  if (!view.flat) { panes.forEach((p, i) => { litData[i * 4] = Math.min(255, p.lit * 255); litData[i * 4 + 1] = Math.min(255, p.hot * 127); litData[i * 4 + 2] = p.hole ? 255 : 0; }); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texLit); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 64, litData.rows, gl.RGBA, gl.UNSIGNED_BYTE, litData); }
+  if (!view.flat) { panes.forEach((p, i) => { litData[i * 4] = Math.min(255, p.lit * 255); litData[i * 4 + 1] = Math.min(255, p.hot * (fx.soft ? 50 : 127)); litData[i * 4 + 2] = p.hole ? 255 : 0; }); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texLit); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 64, litData.rows, gl.RGBA, gl.UNSIGNED_BYTE, litData); }
   gl.bindFramebuffer(gl.FRAMEBUFFER, scene.ms); gl.viewport(0, 0, w, h); forget(gl.FRAMEBUFFER); gl.disable(gl.BLEND); gl.bindVertexArray(null); if (view.flat === 2) drawFront(V, sh); else if (view.flat) drawWall(V, sh); else {
   gl.useProgram(bg.p);
   bind(bg, 0, 'I', texId); bind(bg, 1, 'D', texLead); bind(bg, 2, 'C', texCol); bind(bg, 3, 'E', texLit); if (bakeP) bind(bg, 4, 'G', baked); gl.uniform4f(bg.u('V'), ...V); gl.uniform2f(bg.u('sh'), ...sh); gl.uniform1f(bg.u('wide'), view.wide); gl.uniform1f(bg.u('t'), fx.t % 1000); gl.uniform1f(bg.u('share'), light.share); gl.uniform1f(bg.u('gain'), fx.gain); gl.uniform1f(bg.u('calm'), fx.calm); gl.uniform1f(bg.u('snow'), { owl: 1, poppy: 2 }[picture.name] || 0);
@@ -261,6 +263,6 @@ export function render(hero = [.5, .5]) {
   gl.bindFramebuffer(gl.READ_FRAMEBUFFER, scene.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, scene.fb); forget(gl.DRAW_FRAMEBUFFER); gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST); forget(gl.READ_FRAMEBUFFER);
   gl.useProgram(down.p); let src = scene; bloom.forEach((b, i) => { gl.bindFramebuffer(gl.FRAMEBUFFER, b.fb); gl.viewport(0, 0, b.w, b.h); forget(gl.FRAMEBUFFER); bind(down, 0, 'T', src.tex); gl.uniform2f(down.u('px'), 1 / src.w, 1 / src.h); gl.uniform1f(down.u('first'), i ? 0 : 1); tri(); src = b; });
   gl.useProgram(upS.p); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); for (let i = bloom.length - 1; i > 0; i--) { const a = bloom[i], b = bloom[i - 1]; gl.bindFramebuffer(gl.FRAMEBUFFER, b.fb); gl.viewport(0, 0, b.w, b.h); bind(upS, 0, 'T', a.tex); gl.uniform2f(upS.u('px'), 1 / a.w, 1 / a.h); gl.uniform1f(upS.u('w'), .9); tri(); } gl.disable(gl.BLEND);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.useProgram(final.p); bind(final, 0, 'T', scene.tex); bind(final, 1, 'B', bloom[0].tex); for (const k of ['flash', 'hurt', 'slow', 'exposure']) gl.uniform1f(final.u(k), fx[k]); gl.uniform1f(final.u('t'), fx.t % 1000); gl.uniform2f(final.u('hero'), hero[0], 1 - hero[1]); tri(); gl.activeTexture(gl.TEXTURE0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.useProgram(final.p); bind(final, 0, 'T', scene.tex); bind(final, 1, 'B', bloom[0].tex); for (const k of ['flash', 'hurt', 'slow', 'exposure']) gl.uniform1f(final.u(k), fx[k] * (fx.soft && (k === 'flash' || k === 'hurt') ? .3 : 1)); gl.uniform1f(final.u('t'), fx.t % 1000); gl.uniform2f(final.u('hero'), hero[0], 1 - hero[1]); tri(); gl.activeTexture(gl.TEXTURE0);
 }
 export const stats = () => ({ nv, panes: panes.length });

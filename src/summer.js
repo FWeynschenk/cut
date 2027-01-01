@@ -1,7 +1,7 @@
 // The poppy lamp: wind. It pushes everything one way, and carries your cut far or hardly at all.
 import { TAU, R, cl, lerp, ease, mat, rigid, pane, path, pal } from './geom.js';
 import { TOP, BOTTOM, view, light, project, wrapD } from './lamp.js';
-import { fx, drawPanes, contour, band as ribbon, streak, lampAt, shadeAt } from './gfx.js';
+import { fx, drawPanes, contour, band as ribbon, streak, lampAt, shadeAt, flick } from './gfx.js';
 import { mantisFig, POD } from './bugs.js';
 import { play, band } from './sound.js';
 import { S, RAD, DARK, FOE, later, say, hurt, spawn, frag, spray, world, distTo, finale, crumble, edge, put, pace } from './fight.js';
@@ -110,7 +110,7 @@ export function drawField(t) {
   const w = G.wind, a = Math.abs(w); G.petals.forEach((p, i) => { const m = mat(p.x, p.y, p.a, p.s, p.s * (.45 + .55 * Math.abs(Math.sin(t * 2.2 * p.v + p.p)))); drawPanes(PETAL[i % 3], m, { glow: .3 + .22 * a, alpha: .85, lead: 1.4, lift: .03 }); });
   drawGust(t);
   for (const p of G.pods) { const u = ease(cl(p.t * 2, 0, 1)); if (u <= 0) continue; const [x, y0] = head(p), y = lerp(860, y0, u), q = [...Array(8)].map((_, i) => { const s = i / 7; return [lerp(p.x, x, s * s), lerp(860, y + 30, s)]; }); for (const [wd, c, g] of [[13, DARK, 1], [5, STEM, 1]]) for (let i = 0; i < 7; i++) ribbon(...q[i], ...q[i + 1], wd, c, g, .4, .014, .95); lampAt(x, y, 120, [1, .84, .4], .4, .8); const m = mat(x, y, w * .3, p.s * u); contour(POD, m, 15, DARK, 1, .4, .02); contour(POD, m, 3.4, [1, .84, .4], 1.3, .62, .02); drawPanes(POD, m, { glow: .95, lead: 1.8 }); }
-  const Q = G.boss; if (!Q) return; const wd = Q.st === 'cock' ? cl(Q.t / .5, 0, 1) : Q.st === 'crouch' ? Q.warn : 0, hot = .5 + .5 * Math.sin(t * 46), soft = Q.st === 'stuck' || Q.st === 'stun' || Q.st === 'gale';
+  const Q = G.boss; if (!Q) return; const wd = Q.st === 'cock' ? cl(Q.t / .5, 0, 1) : Q.st === 'crouch' ? Q.warn : 0, hot = .5 + .5 * flick(t * 46), soft = Q.st === 'stuck' || Q.st === 'stun' || Q.st === 'gale';
   lampAt(Q.x, Q.y - 70, 270, soft ? [1, .8, .4] : [1, .4, .2], .3 + wd * .3 + Q.hurt * .5, .85);
   if (Q.st === 'cock' && Q.ext.tip) { const s = sho(Q), e = Q.ext.tip; ribbon(...s, ...e, 34, [1, .25, .14], .5 * wd, .1, .015, .5 * wd); streak([[...s, 3, wd], [...e, 5, wd]], [1, .4, .25], 1.8); }
   if (Q.st === 'crouch') { const r = lerp(260, 140, ease(Q.warn || 0)), x = Q.to[0], y = 650; for (let i = 0; i < 40; i++) { const p = i / 40 * TAU, v = (i + 1) / 40 * TAU, q = [x + Math.cos(p) * r, y + Math.sin(p) * r * .62, x + Math.cos(v) * r, y + Math.sin(v) * r * .62]; ribbon(...q, 13, DARK, 1, .4, .03, .9); ribbon(...q, 5.5, FOE, 2.4, .55, .03, 1); } }

@@ -1,6 +1,6 @@
 // All sound is made here: a small band that plays in 6/8, and glass.
 import { cl, seeded } from './geom.js';
-let ac, master, music, sfxBus, wet, filt, on = true, timer = 0, next = 0, step = 0, sec = 'title', level = 0, slow = 0, shatter = [];
+let ac, master, music, sfxBus, wet, filt, on = true, timer = 0, next = 0, step = 0, sec = 'title', level = 0, slow = 0, shatter = []; const vol = { volume: 1, music: 1, effects: 1 };
 const f = m => 440 * Math.pow(2, (m - 69) / 12);
 const CH = { dm: [50, 57, 62, 65], bb: [46, 58, 62, 65], gm: [43, 58, 62, 67], a7: [45, 57, 61, 67], fa: [41, 57, 60, 65], ca: [48, 55, 60, 64], fs: [42, 57, 60, 62], ed: [40, 58, 61, 67], em: [40, 55, 59, 64], am: [45, 57, 60, 64], b7: [47, 57, 63, 66], cj: [48, 55, 59, 64], gj: [43, 55, 59, 62], dj: [50, 57, 62, 66], fd: [42, 57, 60, 63], cm: [48, 55, 60, 63], fm: [41, 56, 60, 65], af: [44, 56, 60, 63], g7: [43, 55, 59, 65], ef: [39, 55, 58, 63], bf: [46, 58, 62, 65], nd: [38, 56, 60, 65], aj: [45, 57, 61, 64], bm: [47, 59, 62, 66], ej: [40, 56, 59, 64], cn: [48, 60, 64, 67] };
 let BARS = ['dm', 'dm', 'bb', 'a7', 'gm', 'dm', 'ed', 'a7', 'fa', 'ca', 'gm', 'fs', 'gm', 'dm', 'a7', 'dm'];
@@ -27,8 +27,8 @@ export function start(ctx) {
   if (ac && !ctx) { ac.resume?.(); return; }
   try { ac = ctx || new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
   if (!cooked.length) prepare();
-  master = ac.createGain(); master.gain.value = on ? .85 : 0; const c = ac.createDynamicsCompressor(); c.threshold.value = -14; c.ratio.value = 5; c.attack.value = .004; c.release.value = .16; master.connect(c); c.connect(ac.destination);
-  music = ac.createGain(); music.gain.value = .5; filt = ac.createBiquadFilter(); filt.type = 'lowpass'; filt.frequency.value = 16000; filt.Q.value = .4; music.connect(filt); filt.connect(master); sfxBus = ac.createGain(); sfxBus.gain.value = .75; sfxBus.connect(master);
+  master = ac.createGain(); master.gain.value = on ? .85 * vol.volume : 0; const c = ac.createDynamicsCompressor(); c.threshold.value = -14; c.ratio.value = 5; c.attack.value = .004; c.release.value = .16; master.connect(c); c.connect(ac.destination);
+  music = ac.createGain(); music.gain.value = .5 * vol.music; filt = ac.createBiquadFilter(); filt.type = 'lowpass'; filt.frequency.value = 16000; filt.Q.value = .4; music.connect(filt); filt.connect(master); sfxBus = ac.createGain(); sfxBus.gain.value = .75 * vol.effects; sfxBus.connect(master);
   const L = ac.sampleRate * 2.4 | 0, ir = ac.createBuffer(2, L, ac.sampleRate); for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch), r = seeded(9 + ch * 5); let lp = 0; for (let i = 0; i < L; i++) { const e = Math.pow(1 - i / L, 3.2); lp += ((r() * 2 - 1) - lp) * (.25 + .5 * e); d[i] = lp * e * .5; } } wet = ac.createConvolver(); wet.buffer = ir; const wg = ac.createGain(); wg.gain.value = .5; wet.connect(wg); wg.connect(master);
   shatter = cooked.map(d => { const b = ac.createBuffer(1, d.length, 44100); b.copyToChannel(d, 0); return b; }); noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noise.getChannelData(0), r = seeded(3); for (let i = 0; i < d.length; i++) d[i] = r() * 2 - 1;
   next = ac.currentTime + .1; if (!ctx) timer = setInterval(pump, 30);
@@ -104,6 +104,7 @@ export const sfx = {
 export const play = (name, o) => { if (ac && on) sfx[name](o); };
 export const band = (s, l) => { if (s && s !== sec) { sec = s; step = 0; if (ac) next = Math.max(next, ac.currentTime + (s === 'hush' ? 0 : .05)); } if (l !== undefined) level = l; };
 export const setSlow = k => { slow = k; if (filt) filt.frequency.setTargetAtTime(k > .3 ? 620 : 16000, ac.currentTime, .05); };
-export const mute = v => { on = !v; if (master) master.gain.setTargetAtTime(on ? .85 : 0, ac.currentTime, .03); };
-export const musicVolume = v => { if (music) music.gain.setTargetAtTime(v, ac.currentTime, .1); };
+export const mute = v => { on = !v; if (master) master.gain.setTargetAtTime(on ? .85 * vol.volume : 0, ac.currentTime, .03); };
+// Each from 0 to 1, as the ear hears it.
+export const volumes = o => { for (const k in vol) vol[k] = Math.pow(o[k] / 10, 1.7); if (!ac) return; const t = ac.currentTime; master.gain.setTargetAtTime(on ? .85 * vol.volume : 0, t, .03); music.gain.setTargetAtTime(.5 * vol.music, t, .03); sfxBus.gain.setTargetAtTime(.75 * vol.effects, t, .03); };
 export const hold = p => { if (ac && !ac.startRendering) p ? ac.suspend() : ac.resume(); };

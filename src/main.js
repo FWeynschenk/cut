@@ -41,7 +41,7 @@ document.addEventListener('pointerdown', e => {
 });
 document.addEventListener('pointermove', e => { if (stick?.id === e.pointerId) steer(e); else if (mouse?.id === e.pointerId) mouse.p = at(e); });
 document.addEventListener('pointercancel', e => { if (stick?.id === e.pointerId) { stick = null; setRing(); } else if (mouse?.id === e.pointerId) { mouse = null; S.aim = null; } });
-document.addEventListener('pointerup', e => { if (e.pointerType === 'touch' && !e.target.closest('button,#menu')) setTimeout(goFull); snd.start(); if (stick?.id === e.pointerId) { stick = null; setRing(); return; } if (mouse?.id !== e.pointerId) return; mouse.p = at(e); const t = mouseAim(); mouse = null; S.aim = null; if (t) slash(...t); });
+document.addEventListener('pointerup', e => { if (e.pointerType === 'touch' && !e.target.closest?.('button,#menu')) setTimeout(goFull); snd.start(); if (stick?.id === e.pointerId) { stick = null; setRing(); return; } if (mouse?.id !== e.pointerId) return; mouse.p = at(e); const t = mouseAim(); mouse = null; S.aim = null; if (t) slash(...t); });
 document.addEventListener('contextmenu', e => { if (!e.target.closest('#menu')) e.preventDefault(); });
 const mouseAim = () => { if (!mouse) return null; if (!mouse.touch) return unproject(...mouse.p); const dx = (mouse.p[0] - mouse.from[0]) * 16 / 9, dy = mouse.p[1] - mouse.from[1], d = Math.hypot(dx, dy); if (d < .02) return null; const L = cl(d * 2100, 130, reachTo(dx, dy)); return [S.H.x + dx / d * L, S.H.y + dy / d * L]; };
 

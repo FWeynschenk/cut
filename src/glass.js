@@ -4,7 +4,7 @@ import { pal, facet } from './geom.js';
 export const GLASS = {
   ruby:    { name: 'Ruby',    say: ['What you cut bursts into shards that cut too', 'Twice as many shards, and they go right through'], col: 'e81c30 ff4848 b81028 ff7a60' },
   cobalt:  { name: 'Cobalt',  say: ['Your cut stays in the air. Whatever touches it splits', 'Your cuts stay twice as long'], col: '2848e0 4a78ff 1c30b0 78a8ff' },
-  amber:   { name: 'Amber',   say: ['On lit glass your cuts come back three times as fast', 'On lit glass your cuts come back five times as fast'], col: 'ffb020 ffd050 f08c10 ffe48a' },
+  amber:   { name: 'Amber',   say: ['Where the glass is lit, your tail fills up three times as fast', 'Where the glass is lit, your tail fills up five times as fast'], col: 'ffb020 ffd050 f08c10 ffe48a' },
   emerald: { name: 'Emerald', say: ['Cut into the edge of the lamp and you bounce on', 'You bounce twice, and further'], col: '30a860 58d080 1c8048 90e8a0' },
   violet:  { name: 'Violet',  say: ['A moment later, an echo repeats your cut', 'The echo comes twice'], col: '8a3ce0 b070ff 6020b0 d0a0ff' },
   opal:    { name: 'Opal',    say: ['When your cut hits, it turns to one more enemy', 'It turns to two more enemies'], col: 'fff0c0 ffc8dc c0f0ff e8d0ff' },
@@ -23,7 +23,7 @@ export const GLASS = {
   garnet:     { name: 'Garnet',     say: ['Every fifth in a row sends out a ring that cuts', 'Every third in a row sends out a ring'], col: '8c1034 c02c54 5c0820 ff6c8c' },
   pearl:      { name: 'Pearl',      say: ['Two pearls circle you and cut what they touch', 'Four pearls circle you'], col: 'f0e4dc fff8f0 d4c0c8 fff4e8' },
   moonstone:  { name: 'Moonstone',  say: ['You leave an image behind, and they go for it', 'Your image stays twice as long'], col: 'a4a8e0 ccd0ff 7c80bc e0e4ff' },
-  aquamarine: { name: 'Aquamarine', say: ['When an attack just misses you, you get a cut back', 'A near miss gives you all your cuts back'], col: '70d4f0 a8ecff 40a8cc d0f8ff' },
+  aquamarine: { name: 'Aquamarine', say: ['When an attack just misses you, your tail gains a cut', 'A near miss fills your whole tail'], col: '70d4f0 a8ecff 40a8cc d0f8ff' },
 };
 // What uncovers them, easiest first.
 export const DEEDS = {

@@ -10,6 +10,7 @@ import { G } from './summer.js';
 import { Z } from './dawn.js';
 import { P } from './powers.js';
 import { nightName, F } from './nights.js';
+import { counter, welcome, WHERE } from './count.js';
 import { record, setNight, collection, hints } from './house.js';
 import { LEVELS, pacer } from './pace.js';
 import { set, buildSettings, takeKey, stopWaiting, walk, deedOf, keyName, flyKeys } from './settings.js';
@@ -99,6 +100,13 @@ $('m-again').onclick = () => { pause(false); S.finished = false; S.got = []; tit
 $('m-full').onclick = () => { if (!canFull) { $('m-full').textContent = 'Tap Share, then Add to Home Screen'; return; } if (isFull()) { leftFull = true; (document.exitFullscreen || document.webkitExitFullscreen).call(document); } else { leftFull = false; goFull(true); } };
 $('pause').onclick = () => pause(true);
 
+// ---- counting how runs go: see count.js ----
+const where = window.__manual && window.__where || WHERE, allowed = where && (window.__manual || welcome()); let counted = store.get('cutStats') !== '0';
+const tally = counter({ S, where, wanted: () => allowed && counted, how: () => ({ by: touch ? 'touch' : padded ? 'pad' : 'mouse', hand: matchMedia('(pointer: coarse)').matches ? 1 : 0, sharp: set.sharp ? [0, 0, 3][set.sharp] : pace.level }) });
+const countLine = () => { $('m-count').hidden = !allowed; $('m-count-t').textContent = counted ? 'Cut counts anonymously how runs go, to make the game better.' : 'Your runs are not counted.'; $('m-count-b').textContent = counted ? 'Turn off' : 'Turn on'; }; countLine();
+$('m-count-b').onclick = () => { counted = !counted; store.set('cutStats', counted ? '1' : '0'); if (!counted) tally.stop(); countLine(); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) tally.leave(); }); addEventListener('pagehide', () => tally.leave());
+
 // Every night you have won opens the next one.
 function nights() { const box = $('m-night'), n = Math.min(9, record.nights + 1); box.hidden = n < 2; box.replaceChildren(Object.assign(document.createElement('span'), { textContent: 'Night' }), ...[...Array(n)].map((_, i) => { const b = document.createElement('button'); b.textContent = i + 1; b.setAttribute('aria-pressed', S.night === i + 1); b.onclick = () => { setNight(i + 1); pause(false); S.finished = false; S.got = []; title(); S.night = i + 1; }; return b; }), Object.assign(document.createElement('span'), { id: 'm-rule', textContent: nightName(S.night) })); }
 
@@ -137,7 +145,7 @@ const pace = pacer(cl(Math.round(+store.get('cutSharp')) || 0, 0, 3)); const siz
 let last = 0, owed = 0;
 function frame(t) {
   if (window.__manual) return; requestAnimationFrame(frame); const raw = t - last; last = t; if (!paused && !set.sharp && pace.tick(raw, !['play', 'boss'].includes(S.mode))) { size(); store.set('cutSharp', pace.level); } if (pace.skip && !set.sharp) { owed += raw; return; }
-  const ms = raw + owed, even = pace.half && !set.sharp ? pace.period * 2 : pace.period; owed = 0; if (paused) readPad(); else input(); if (paused) return; step(Math.min(.033, (Math.abs(ms - even) < 2.5 ? even : ms) / 1000)); offers(); draw(); words();
+  const ms = raw + owed, even = pace.half && !set.sharp ? pace.period * 2 : pace.period; owed = 0; if (paused) readPad(); else input(); if (paused) return; tally.tick(ms / 1000); step(Math.min(.033, (Math.abs(ms - even) < 2.5 ? even : ms) / 1000)); offers(); draw(); words();
 }
 if (ok) requestAnimationFrame(frame);
-if (window.__manual) window.cut = { S, step, draw, slash, input, words, offers, pause, title, startWave, light, view, project, fx, stats, snd, use, show, startAt, record, W, N, G, Z, F, P };
+if (window.__manual) window.cut = { tally, S, step, draw, slash, input, words, offers, pause, title, startWave, light, view, project, fx, stats, snd, use, show, startAt, record, W, N, G, Z, F, P };

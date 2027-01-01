@@ -13,4 +13,4 @@ jobs:
   publish:
     uses: FWeynschenk/Fweynschenk.github.io/.github/workflows/publish.yml@main
     with:
-      exclude: README.md package.json plan studies
+      exclude: README.md package.json plan studies stats

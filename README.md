@@ -20,3 +20,7 @@ Earlier studies in `studies/`, kept for reference:
 - `glass/`: five takes on glass, switch with 1 to 5 (`npx serve studies/glass`). `sim.js` is the fight without any looks (plus the glass cutting and WebGL helpers); `daylight.js`, `rose.js`, `lampshade.js` (lit and unlit) and `crystal.js` (real 3D) each bring their own camera, figures and light. `lab.html` is the bare scene
 
 Settings (`src/settings.js`) hold the volume of music and effects, screen shake, soft flashes, sharpness, vibration, hold or press twice to aim, your own keys, and which thumb flies. Menus work with mouse, touch, arrow keys and a gamepad.
+
+## Statistics
+
+Cut can count anonymously how runs go (where they end, what breaks wings, which glass is chosen). It is off as long as `WHERE` in `src/count.js` is empty. What is counted is in [privacy.html](privacy.html); the receiver and how to set it up are in [stats](stats/README.md).

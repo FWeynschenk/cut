@@ -53,7 +53,7 @@ export function nightStep(dt) {
   const D = 1.02; P.t += dt; P.warn = Math.min(1, P.t / D); if (P.warn < .34) { P.to[0] += (H.x + H.vx * .05 - P.to[0]) * Math.min(1, dt * 9); P.to[1] += (cl(H.y + H.vy * .05, 170, 730) - P.to[1]) * Math.min(1, dt * 9); }
   P.gap = P.t < D ? 1 - .25 * ease(P.warn) : Math.max(0, .75 * (1 - (P.t - D) / .09));
   if (!P.shut && P.gap <= 0) {
-    P.shut = 1; play('snuff'); play('catch'); S.shake(9); light.eat(...P.to, 200); count('pinches'); if (Math.hypot(H.x - P.to[0], H.y - P.to[1]) < 76) hurt(...P.to);
+    P.shut = 1; play('snuff'); play('catch'); S.shake(9); light.eat(...P.to, 200); count('pinches'); if (Math.hypot(H.x - P.to[0], H.y - P.to[1]) < 76) hurt(...P.to, 'fingers');
     let n = 0; for (const e of S.foes) if (!e.dead && e.st !== 'wake' && Math.hypot(e.x - P.to[0], e.y - P.to[1]) < 40 + RAD[e.k]) { if (kill(e, [e.x - 60, e.y], [e.x + 60, e.y], [1, 0], 1)) n++; } S.foes = S.foes.filter(e => !e.dead); if (n) { score(n, .5); count('caught in the fingers'); }
     later(.1, () => tell('snip', 'Cut them now, while they are shut', 2.4));
   }

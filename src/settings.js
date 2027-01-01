@@ -42,7 +42,7 @@ export const stopWaiting = () => { if (waiting) { waiting = null; shown?.(); } }
 
 // ---- walking through a menu: to the nearest thing in that direction ----
 export function walk(box, dx, dy) {
-  const now = document.activeElement, list = [...box.querySelectorAll('button,input')].filter(e => e.offsetParent && !e.disabled); if (!list.length) return; if (!box.contains(now) || now === box) { list[0].focus(); return; }
+  const now = document.activeElement, list = [...box.querySelectorAll('button,input,a')].filter(e => e.offsetParent && !e.disabled); if (!list.length) return; if (!box.contains(now) || now === box) { list[0].focus(); return; }
   if (dx && now.type === 'range') { const v = cl(+now.value + dx, 0, 10); if (v !== +now.value) { now.value = v; now.dispatchEvent(new Event('input')); } return; }
   const mid = e => { const r = e.getBoundingClientRect(); return [r.left, r.top + r.height / 2, r.right]; }, [x0, y0, x1] = mid(now); let best = null, m = 1e9;
   for (const e of list) { if (e === now) continue; const [a, y, b] = mid(e), along = dx ? (dx > 0 ? a - x0 : x1 - b) : (y - y0) * dy, off = dx ? Math.abs(y - y0) * 4 : Math.max(0, a - x1, x0 - b) * 2 + Math.abs(a - x0) * .12; if (along < 6) continue; if (dx && Math.abs(y - y0) > 60) continue; const d = along + off; if (d < m) { m = d; best = e; } }

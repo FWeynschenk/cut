@@ -22,7 +22,7 @@ export function whiteStep(e, { dt, d, toH, go, face, set, k }) {
   const hide = e.st === 'wind' || e.st === 'hit' ? 0 : cl((e.lit || 0) * 1.3 - .15, 0, 1) * .8; e.veil = (e.veil || 0) + (hide - (e.veil || 0)) * Math.min(1, dt * (hide ? 3 : 14));
   if (e.st === 'go') { const w = Math.sin(e.age * 3.1 + e.ph); face(toH + w * .7, 5); go(d > 280 ? toH + w * 1.1 : toH + 1.6 * e.side + w * .5, d > 280 ? 300 : 200); if (d < 360 && e.cool < 0) { set('wind'); play('wind'); } }
   else if (e.st === 'wind') { face(toH - .45 * e.side, e.t < .4 ? 10 : 1); go(toH + Math.PI, 90); if (e.t > .46) { set('hit'); play('swoop'); } }
-  else if (e.st === 'hit') { k(14); e.a += e.side * 1.7 * dt; go(e.a, 980); if (d < 44) hurt(e.x, e.y); if (e.t > .62) set('rest'); }
+  else if (e.st === 'hit') { k(14); e.a += e.side * 1.7 * dt; go(e.a, 980); if (d < 44) hurt(e.x, e.y, e.k); if (e.t > .62) set('rest'); }
   else { k(4); if (e.t > .4) { set('go'); e.cool = R(.1, .6); e.side *= -1; } }
 }
 // Sits still and grows. It closes the panes around it, and when it is full it bursts into needles.
@@ -30,7 +30,7 @@ export function frostStep(e, { dt, d, go, set, k }) {
   go(0, 0); k(9); if (e.st !== 'wind') { e.a += dt * .12 * e.side; e.grow = Math.min(1, (e.grow || 0) + dt / 3.6); }
   if ((e.bite = (e.bite || 0) - dt) < 0) { e.bite = .3; if (light.eat(e.x, e.y, 50 + 95 * (e.grow || 0))) play('eat'); }
   if (d < 60 + 70 * (e.grow || 0)) N.cold = .12;
-  if (e.st === 'go' && e.grow >= 1) { set('wind'); play('frost'); } else if (e.st === 'wind' && e.t > .62) { for (let i = 0; i < 6; i++) shoot(e.x, e.y, e.a + i / 6 * TAU, 100, 520); spray(e.x, e.y, 18, SNOW, 460); play('shards'); play('shoot'); e.grow = .15; set('go'); }
+  if (e.st === 'go' && e.grow >= 1) { set('wind'); play('frost'); } else if (e.st === 'wind' && e.t > .62) { for (let i = 0; i < 6; i++) shoot(e.x, e.y, e.a + i / 6 * TAU, 100, 520, e.k); spray(e.x, e.y, 18, SNOW, 460); play('shards'); play('shoot'); e.grow = .15; set('go'); }
 }
 
 // ---- the owl over the waves ----
@@ -50,7 +50,7 @@ function fly(o, dt) {
 }
 // Claws come down. Everything near is hit, not only you.
 function land([x, y], r) {
-  const H = S.H; let n = 0; play('burst'); S.shake(13); spray(x, y, 34, SNOW, 720); if (Math.hypot(H.x - x, H.y - y) < r) hurt(x, y + 20);
+  const H = S.H; let n = 0; play('burst'); S.shake(13); spray(x, y, 34, SNOW, 720); if (Math.hypot(H.x - x, H.y - y) < r) hurt(x, y + 20, 'owl');
   for (const e of S.foes) if (!e.dead && e.st !== 'wake' && Math.hypot(e.x - x, e.y - y) < r + RAD[e.k] * 1.2) { kill(e, [e.x - 60, e.y - 40], [e.x + 60, e.y + 40], [.83, .55], 1); n++; } S.foes = S.foes.filter(e => !e.dead); return n;
 }
 
@@ -69,9 +69,9 @@ function bossStep(dt) {
   else if (Q.st === 'circle') { // no sound, only her eyes
     Q.o += dt * 1.5; const gx = H.x + Math.cos(Q.o) * 380, gy = 250 + Math.sin(Q.o * 1.7) * 90, k = Math.min(1, dt * 4); if (Q.t < .05) { Q.x = gx; Q.y = gy; } Q.x += (gx - Q.x) * k; Q.y += (gy - Q.y) * k; Q.s = 1.25;
     if (Q.t > Q.wait) { const b = brightest(); if (b) { Q.to = b; Q.warn = 0; Q.side = b[0] < Q.x ? -1 : 1; Q.n++; set('aim'); play('hoot'); } else if (Q.t > Q.wait + .9) { set('hoot'); play('hoot'); tell('lure', 'Your cut leaves light. Lure her with it', 3.6); } } }
-  else if (Q.st === 'hoot') { if (Q.t > .7) { const a = Math.atan2(H.y - Q.y, H.x - Q.x), m = 1 + ph; for (let i = -m; i <= m; i++) shoot(Q.x, Q.y, a + i * .2, 80, 520); play('shoot'); set('circle'); Q.wait = .9; } }
+  else if (Q.st === 'hoot') { if (Q.t > .7) { const a = Math.atan2(H.y - Q.y, H.x - Q.x), m = 1 + ph; for (let i = -m; i <= m; i++) shoot(Q.x, Q.y, a + i * .2, 80, 520, 'owl'); play('shoot'); set('circle'); Q.wait = .9; } }
   else if (Q.st === 'aim') { Q.warn = Math.min(1, Q.t / [.95, .85, .72][ph]); if (Q.feint && Q.warn < .55) follow(Q, dt); light.flash(Q.to[0], Q.to[1], 90, .12 + .2 * Q.warn); if (Q.warn >= 1) { set('dive'); play('swoop'); } }
-  else if (Q.st === 'dive') { const u = Math.min(1, Q.t / .24); Q.x = Q.to[0] - Q.side * 560 * (1 - u); Q.y = Q.to[1] - 560 * (1 - u) ** 1.4 - 20; Q.s = lerp(1.7, 1.1, u); if (u >= 1) { const n = land(Q.to, 130); if (n) score(n, .5); { const m = 6 + 2 * ph, a0 = R(0, TAU); for (let i = 0; i < m; i++) shoot(Q.to[0], Q.to[1], a0 + i / m * TAU, 60, 430); play('shoot'); } if ((Q.feint || 0) < ph) { Q.feint = (Q.feint || 0) + 1; light.eat(Q.to[0], Q.to[1], 160); Q.to = [H.x + H.vx * .2, cl(H.y + H.vy * .2, 190, 660)]; Q.warn = 0; Q.side *= -1; set('aim'); play('hoot'); return; } Q.feint = 0; set('grip'); Q.took = 0; light.flash(Q.x, Q.y, 260, .8); tell('grip', 'Her claws are stuck. Cut her', 2.8); } }
+  else if (Q.st === 'dive') { const u = Math.min(1, Q.t / .24); Q.x = Q.to[0] - Q.side * 560 * (1 - u); Q.y = Q.to[1] - 560 * (1 - u) ** 1.4 - 20; Q.s = lerp(1.7, 1.1, u); if (u >= 1) { const n = land(Q.to, 130); if (n) score(n, .5); { const m = 6 + 2 * ph, a0 = R(0, TAU); for (let i = 0; i < m; i++) shoot(Q.to[0], Q.to[1], a0 + i / m * TAU, 60, 430, 'owl'); play('shoot'); } if ((Q.feint || 0) < ph) { Q.feint = (Q.feint || 0) + 1; light.eat(Q.to[0], Q.to[1], 160); Q.to = [H.x + H.vx * .2, cl(H.y + H.vy * .2, 190, 660)]; Q.warn = 0; Q.side *= -1; set('aim'); play('hoot'); return; } Q.feint = 0; set('grip'); Q.took = 0; light.flash(Q.x, Q.y, 260, .8); tell('grip', 'Her claws are stuck. Cut her', 2.8); } }
   else if (Q.st === 'grip') { Q.x = Q.to[0] + Math.sin(Q.t * 34) * 3; if (Q.took >= 2 || Q.t > [1.8, 1.5, 1.35][ph]) { light.eat(Q.to[0], Q.to[1], 330); play('screech'); S.shake(10); spray(Q.x, Q.y, 26, SNOW, 700); if (Math.hypot(H.x - Q.x, H.y - Q.y) < 230 && !H.dash) { const a = Math.atan2(H.y - Q.y, H.x - Q.x); H.vx = Math.cos(a) * 900; H.vy = Math.sin(a) * 900; } set('lift'); } }
 }
 export function cutOwl(A, E, d) {

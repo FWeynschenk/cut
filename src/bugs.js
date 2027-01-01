@@ -15,7 +15,8 @@ const oval = (x, y, rx, ry, n, cols, s) => facet(circ(x, y, rx, 14, ry), n, cols
 const wing = (outline, n, stops, seed, jit = .55) => { const L = Math.max(...path(outline).map(p => p[0])); return facet(path(outline), n, [], seed, { jit, by: (c, r) => { const i = cl(c[0] / L * stops.length + (r() - .5) * .5, 0, stops.length - .01) | 0; return stops[i][r() * stops[i].length | 0]; } }); };
 const seg = (w0, w1, cols, bulge = 1.12) => [P([[0, -w0], [.5, -(w0 + w1) / 2 * bulge], [1, -w1], [1, w1], [.5, (w0 + w1) / 2 * bulge], [0, w0]], cols)];   // unit long, stretched between joints
 
-export const HERO_TAIL = 9;
+export const HERO_TAIL = 9, CUTS = [2, 4, 6];
+const AMBER = pal('ffb428 ffc648'), INK = pal('1c4a78 24588c 183e68');
 const A = {
   hero: {
     fore: wing('M0 -3 C22 -17 76 -29 122 -25 C142 -23 150 -10 143 1 C126 18 62 17 0 5', 15, [C.aqua, C.pearl, C.pearl, C.tip], 3).concat(P('M112 -25 L128 -25 L131 -17 L114 -17', C.gold)),
@@ -23,7 +24,8 @@ const A = {
     thorax: facet('M26 0 C24 -15 8 -20 -8 -15 C-20 -11 -24 -5 -24 0 C-24 5 -20 11 -8 15 C8 20 24 15 26 0', 7, [...C.teal, ...C.aqua], 5),
     head: [P('M22 -8 L34 -10 L42 0 L34 10 L22 8', C.teal), ...mirror([P(circ(33, -9, 9.5, 12), C.gold, { glow: 1.25 })])],
     needle: [P('M38 -3.4 L62 -2.6 L104 0 L62 2.6 L38 3.4', [[1, .98, .92]], { glow: 1.5 })],
-    tail: [...Array(HERO_TAIL)].map((_, i) => seg(lerp(8.5, 4, i / 8), lerp(8, 3.4, i / 8), i % 3 === 1 ? C.gold : C.teal)),
+    // Three golden beads on a dark tail: the cuts you have left.
+    tail: [...Array(HERO_TAIL)].map((_, i) => CUTS.includes(i) ? seg(11.5 - i * .35, 11.2 - i * .35, AMBER) : seg(lerp(7.5, 4, i / 8), lerp(7, 3.4, i / 8), INK)),
     fin: mirror([P('M0 0 L10 -7 L26 -4 L20 0', C.aqua)]),
   },
   wasp: {
@@ -106,7 +108,7 @@ export function figure(e, t) {
   const out = [], s = e.s || 1, M = mat(e.x, e.y, e.a, s), g = (e.glow ?? 1) * (e.k === 'white' ? .74 : 1), o = { glow: g };
   if (e.k === 'hero') {
     const H = A.hero, dash = e.dash ? 1 : 0, aim = e.aimK || 0, beat = t * (aim ? 60 : 38), T = e.tail;
-    for (let i = HERO_TAIL - 1; i >= 0; i--) { const lit = [2, 4, 6].indexOf(i), on = lit >= 0 ? (e.breath > lit ? 2.1 : e.breath > lit - 1 ? .25 + (e.breath % 1) * .6 : .12) : .8; join(out, H.tail[i], T[i], T[i + 1], { glow: g * on, lead: 1.7 }); }
+    for (let i = HERO_TAIL - 1; i >= 0; i--) { const n = CUTS.indexOf(i), on = n < 0 ? .62 : e.breath >= n + 1 ? 1.75 : e.breath > n ? .1 + (e.breath - n) * .5 : .07; join(out, H.tail[i], T[i], T[i + 1], { glow: g * on, lead: 1.7 }); }
     const n = T.length; out.push([H.fin, mat(T[n - 1][0], T[n - 1][1], Math.atan2(T[n - 1][1] - T[n - 2][1], T[n - 1][0] - T[n - 2][0]), s), o]);
     const f0 = lerp(lerp(1.42, 1.02, aim), 2.72, dash), h0 = lerp(lerp(1.92, 1.72, aim), 2.9, dash), w = i => e.wings[i], fl = p => .9 + .1 * Math.sin(beat + p);
     [[2, 1], [3, -1]].forEach(([i, sd]) => w(i) > .02 && out.push([tint(H.hind, e.glass?.[i], i), flapS(mul(M, mat(-10, 6 * sd)), sd, h0 + .09 * Math.sin(beat + 1.4), fl(1.4) * w(i), 1), { glow: g * (e.glass?.[i]?.lv > 1 ? 1.15 : .84), lead: 1.5, alpha: .95 }]));

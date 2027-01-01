@@ -50,7 +50,7 @@ export function nightStep(dt) {
   for (const w of F.woven) { w.t += dt; if (w.mate.dead || S.mode !== 'play') w.done = 1; else if (w.t > w.d) { w.done = 1; const m = twin(w.mate, Math.random() < .5 ? 1 : -1); m.k = w.k; play('wake'); count('came back'); } } F.woven = F.woven.filter(w => !w.done);
   if (!rule('fingers') || S.lamp > 3) return; const H = S.H, P = F.pin, on = S.mode === 'play' && !S.over && S.foes.length > 0; dt *= Math.sqrt(pace());
   if (!P) { if (on && (F.cool -= dt) < 0) { F.pin = { to: [H.x, H.y], gap: 1, t: 0, warn: 0 }; play('creak'); tell('fingers', RULES.fingers[1], 3.6); } return; }
-  const D = 1.02; P.t += dt; P.warn = Math.min(1, P.t / D); if (P.warn < .56) { P.to[0] += (H.x + H.vx * .16 - P.to[0]) * Math.min(1, dt * 9); P.to[1] += (cl(H.y + H.vy * .16, 170, 730) - P.to[1]) * Math.min(1, dt * 9); }
+  const D = 1.02; P.t += dt; P.warn = Math.min(1, P.t / D); if (P.warn < .34) { P.to[0] += (H.x + H.vx * .05 - P.to[0]) * Math.min(1, dt * 9); P.to[1] += (cl(H.y + H.vy * .05, 170, 730) - P.to[1]) * Math.min(1, dt * 9); }
   P.gap = P.t < D ? 1 - .25 * ease(P.warn) : Math.max(0, .75 * (1 - (P.t - D) / .09));
   if (!P.shut && P.gap <= 0) {
     P.shut = 1; play('snuff'); play('catch'); S.shake(9); light.eat(...P.to, 200); count('pinches'); if (Math.hypot(H.x - P.to[0], H.y - P.to[1]) < 76) hurt(...P.to);

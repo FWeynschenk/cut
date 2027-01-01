@@ -42,9 +42,9 @@ function watch(dt, rt) {
   if (N.gaze >= 1) { N.owl = { st: 'aim', t: 0, to: [H.x, H.y], side: Math.random() < .5 ? 1 : -1, x: H.x, y: -400, s: 1.8, warn: 0 }; play('hoot'); count('owl strikes'); }
 }
 // The ring goes with you, a little ahead of where you fly, and then stays put.
-const follow = (o, dt) => { const H = S.H, q = Math.min(1, dt * 9); o.to[0] += (H.x + H.vx * .16 - o.to[0]) * q; o.to[1] += (cl(H.y + H.vy * .16, 150, 700) - o.to[1]) * q; };
+const follow = (o, dt) => { const H = S.H, q = Math.min(1, dt * 9); o.to[0] += (H.x + H.vx * .05 - o.to[0]) * q; o.to[1] += (cl(H.y + H.vy * .05, 150, 700) - o.to[1]) * q; };
 function fly(o, dt) {
-  const H = S.H; o.t += dt * Math.sqrt(pace()); if (o.st === 'aim') { o.warn = Math.min(1, o.t / WARN); if (o.warn < .6) follow(o, dt); light.flash(o.to[0], o.to[1], 90, .12 + .2 * o.warn); if (o.t >= WARN) { o.st = 'dive'; o.t = 0; play('swoop'); } N.gaze = Math.max(0, 1 - o.warn * 2); }
+  const H = S.H; o.t += dt * Math.sqrt(pace()); if (o.st === 'aim') { o.warn = Math.min(1, o.t / WARN); if (o.warn < .24) follow(o, dt); light.flash(o.to[0], o.to[1], 90, .12 + .2 * o.warn); if (o.t >= WARN) { o.st = 'dive'; o.t = 0; play('swoop'); } N.gaze = Math.max(0, 1 - o.warn * 2); }
   else if (o.st === 'dive') { const u = Math.min(1, o.t / .26); o.x = o.to[0] - o.side * 640 * (1 - u); o.y = o.to[1] - 560 * (1 - u) ** 1.4 - 20; o.s = lerp(1.7, 1.05, u); if (u >= 1) { o.st = 'off'; o.t = 0; const n = land(o.to, 128); if (n) { score(n, .5); count('taken by the owl'); tell('takes', 'She takes whatever stands there', 3); } light.eat(o.to[0], o.to[1], 235); } }
   else { const u = o.t / .55; o.x = o.to[0] + o.side * 900 * u; o.y = o.to[1] - 20 - 620 * u * u; o.s = 1.05 + u * .6; if (u >= 1) { N.owl = null; N.rest = S.wave > 2 ? .3 : .8; N.gaze = 0; } }
 }

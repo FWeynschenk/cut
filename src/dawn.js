@@ -10,10 +10,14 @@ import { S, RAD, DARK, FOE, HERO, later, say, hurt, spawn, kill, score, spray, w
 export const Z = { n: {}, boss: null };
 export const clearDawn = () => { Z.boss = null; S.nest = 0; };
 let told = {}; export const forgetDawn = () => { told = {}; };
-const count = k => { Z.n[k] = (Z.n[k] || 0) + 1; }, tell = (k, s, t = 3.2) => { if (!told[k]) { told[k] = 1; say(s, t); } }, LOW = 640, HIGH = 70, VIOLET = [.55, .45, 1], GOLD = [1, .86, .5];
+const count = k => { Z.n[k] = (Z.n[k] || 0) + 1; }, tell = (k, s, t = 3.2) => { if (!told[k]) { told[k] = 1; say(s, t); } }, LOW = 640, HIGH = 70, VIOLET = [.55, .45, 1], GOLD = [1, .86, .5], HOT = [1, .55, .28];
 const crown = B => [B.x + Math.sin(B.a) * 196, B.y - Math.cos(B.a) * 196];
 export const grip = B => { const c = crown(B), a = -Math.PI / 2 + B.side * .42 + B.a; return [c[0] + Math.cos(a) * 146, c[1] + Math.sin(a) * 146, a]; };
 const LIT = .36;
+// Seconds between the moment its target stands still and the blow, by fingers left. Never shortened by the pace of the night: this is what you need to see it and fly clear.
+const ESCAPE = { bell: [.74, .78, .82, .88, .95], sweep: [.52, .54, .56, .60, .64], pinch: [.64, .67, .70, .76, .76] }, escape = (B, k) => step5(B, ESCAPE[k]) * (S.easy ? 1.25 : 1);
+// The warning runs to one half while it still follows you, and from there to one once it stands still. True when the blow falls.
+function warnOf(B, o, follow, k, dt) { if (!o.held) { o.warn = .5 * Math.min(1, B.t / follow); if (B.t >= follow) { o.held = 1; o.left = escape(B, k) * (o.quick || 1); o.full = o.left; play('lock'); } return false; } o.left -= dt; o.warn = 1 - .5 * Math.max(0, o.left / o.full); return o.left <= 0; }
 
 // ---- it comes ----
 export function arriveHome() {
@@ -25,34 +29,34 @@ const set = (B, st) => { B.st = st; B.t = 0; }, lift = B => { B.y0 = B.y; B.a0 =
 // The bell lands. Everything under it goes out, and is hit.
 function slamDown(B, r) {
   const H = S.H; B.y = LOW; play('snuff'); S.shake(15); light.eat(B.x, LOW - 30, r); spray(B.x, LOW + 10, 34, [.7, .6, 1], 620); count('bells');
-  if (Math.abs(H.x - B.x) < 104) hurt(B.x, H.y - 20); let n = 0; for (const e of S.foes) if (!e.dead && e.st !== 'wake' && Math.abs(e.x - B.x) < 96) { kill(e, [e.x - 60, e.y - 30], [e.x + 60, e.y + 30], [.9, .44], 1); n++; } S.foes = S.foes.filter(e => !e.dead); if (n) { score(n, .5); count('caught under the bell'); }
+  if (Math.abs(H.x - B.x) < 92) hurt(B.x, H.y - 20); let n = 0; for (const e of S.foes) if (!e.dead && e.st !== 'wake' && Math.abs(e.x - B.x) < 96) { kill(e, [e.x - 60, e.y - 30], [e.x + 60, e.y + 30], [.9, .44], 1); n++; } S.foes = S.foes.filter(e => !e.dead); if (n) { score(n, .5); count('caught under the bell'); }
 }
 const step5 = (B, a) => a[B.f - 1] ?? a[4];
 
 function handStep(dt) {
-  const B = Z.boss, H = S.H; dt *= Math.sqrt(pace()); if (S.mode === 'dead') return; B.t += dt; B.hurt = Math.max(0, B.hurt - dt * 2.4); B.cool -= dt; const live = S.mode === 'boss', near = Math.min(1, dt * 5);
+  const B = Z.boss, H = S.H, real = dt; dt *= Math.sqrt(pace()); if (S.mode === 'dead') return; B.t += dt; B.hurt = Math.max(0, B.hurt - dt * 2.4); B.cool -= dt; const live = S.mode === 'boss', near = Math.min(1, dt * 5);
   if ((B.look = (B.look || 0) - dt) < 0) { B.look = .06; const g = grip(B); B.lit = light.around(g[0], g[1], 88) > LIT; }
   if (B.st === 'come') { const u = ease(cl(B.t / 1.7, 0, 1)); B.y = lerp(-260, 250, u); B.a = Math.sin(B.t * 2.2) * .07; if (B.t > 1.95) B.y = lerp(250, LOW, cl((B.t - 1.95) / .15, 0, 1)); if (B.y >= LOW) set(B, 'rest'); }
   else if (B.st === 'lift') { const u = ease(cl(B.t / .42, 0, 1)); B.y = lerp(B.y0, HIGH, u); B.a = lerp(B.a0, 0, u); if (u >= 1) set(B, 'hover'); }
   else if (B.st === 'hover') {
     B.x += (H.x - B.x) * Math.min(1, dt * 2.6); B.y = HIGH + Math.sin(B.t * 2.4) * 10; B.a = Math.sin(B.t * 1.9) * .08;
-    if (B.cool < 0 && live) { B.n++; B.side = Math.random() < .5 ? -1 : 1; if (B.n % 4 === 0 && !S.foes.length) spawn(['wasp', 'hopper', 'white'][B.n / 4 % 3]); const k = B.n % 4; if (B.f < 5 && k === 3) { set(B, 'pinch'); B.pin = { to: [H.x, H.y], gap: 1 }; play('creak'); } else if (k === 2) { set(B, 'swing'); B.dir = Math.random() < .5 ? -1 : 1; B.lane = cl(H.y + 80, 380, 720); B.x0 = B.x; play('creak'); } else { B.more = B.f > 4 ? 0 : B.f === 4 ? B.n % 2 : B.f === 3 ? 1 : 1 + B.n % 2; aim(B, 1); } }
+    if (B.cool < 0 && live) { B.n++; B.side = Math.random() < .5 ? -1 : 1; if (B.n % 4 === 0 && !S.foes.length) spawn(['wasp', 'hopper', 'white'][B.n / 4 % 3]); const k = B.n % 4; if (B.f < 5 && k === 3) { set(B, 'pinch'); B.pin = { to: [H.x, H.y], gap: 1 }; play('creak'); } else if (k === 2) { set(B, 'swing'); B.held = 0; B.quick = 1; B.dir = Math.random() < .5 ? -1 : 1; B.lane = cl(H.y + 80, 380, 720); B.x0 = B.x; play('creak'); } else { B.more = B.f > 4 ? 0 : B.f === 4 ? B.n % 2 : B.f === 3 ? 1 : 1 + B.n % 2; aim(B, 1); } }
   } else if (B.st === 'aim') {
-    B.warn = Math.min(1, B.t / B.need); if (B.warn < .56) B.to = H.x + H.vx * .14; B.x += (B.to - B.x) * Math.min(1, dt * 16); B.y = lerp(HIGH, HIGH - 60, ease(B.warn)); B.a = 0; if (B.warn >= 1) { set(B, 'drop'); play('swoop'); B.x = B.to; }
+    const now = warnOf(B, B, .42, 'bell', real); if (!B.held) B.to = H.x + H.vx * .05; else tell('held', 'When the ring stands still, get out from under it', 3.2); B.x += (B.to - B.x) * Math.min(1, dt * 16); B.y = lerp(HIGH, HIGH - 60, ease(B.warn)); B.a = B.held ? Math.sin(B.t * 44) * .035 : 0; if (now) { set(B, 'drop'); play('swoop'); B.x = B.to; }
   } else if (B.st === 'drop') { B.y = lerp(HIGH - 60, LOW, Math.min(1, B.t / .13) ** 2); if (B.t >= .13) { slamDown(B, B.f > 3 ? 255 : 420); if (B.more > 0) { B.more--; set(B, 'again'); } else rest(B, 0); } }
-  else if (B.st === 'again') { if (B.t > .16) B.y = lerp(LOW, HIGH, ease(cl((B.t - .16) / .22, 0, 1))); if (B.t > .4) aim(B, .84); }
-  else if (B.st === 'swing') { const u = ease(cl(B.t / .5, 0, 1)), D = .78; B.warn = Math.min(1, B.t / D); if (B.warn < .5) B.lane = lerp(B.lane, cl(H.y + 80, 380, 720), near); B.from = H.x - B.dir * 640; if (B.warn < .5) B.fx = B.from; B.x = lerp(B.x0, B.fx ?? B.from, u); B.y = lerp(HIGH, B.lane, u); B.a = -B.dir * .5 * u; if (B.t > D) { set(B, 'sweep'); play('swoop'); count('sweeps'); } }
+  else if (B.st === 'again') { if (B.t > .16) B.y = lerp(LOW, HIGH, ease(cl((B.t - .16) / .22, 0, 1))); if (B.t > .4) aim(B, .92); }
+  else if (B.st === 'swing') { const u = ease(cl(B.t / .5, 0, 1)), now = warnOf(B, B, .42, 'sweep', real); if (!B.held) B.lane = lerp(B.lane, cl(H.y + 80, 380, 720), near); B.from = H.x - B.dir * 640; if (!B.held) B.fx = B.from; B.x = lerp(B.x0, B.fx ?? B.from, u); B.y = lerp(HIGH, B.lane, u); B.a = -B.dir * .5 * u; if (now) { set(B, 'sweep'); play('swoop'); count('sweeps'); } }
   else if (B.st === 'sweep') { B.x = B.fx + B.dir * 1420 * ease(cl(B.t / .82, 0, 1)); B.a = lerp(-B.dir * .5, B.dir * .4, cl(B.t / .82, 0, 1)); if ((B.eat = (B.eat || 0) - dt) < 0) { B.eat = .04; light.eat(B.x, B.y - 60, 130); } if (Math.abs(H.x - B.x) < 96 && H.y > B.y - 205 && H.y < B.y + 34) hurt(B.x, B.y - 80); if (B.t > .86) { B.y0 = B.y; B.a0 = B.a; set(B, 'sink'); } }
   else if (B.st === 'sink') { const u = ease(cl(B.t / .3, 0, 1)); B.y = lerp(B.y0, LOW, u); B.a = lerp(B.a0, 0, u); if (u >= 1) { play('clang'); rest(B, .1); } }
   else if (B.st === 'rest') { B.a = Math.sin(B.t * 26) * .05 * Math.exp(-B.t * 5); if (live && B.t > B.stay) { lift(B); B.cool = step5(B, [.1, .15, .25, .35, .5]); } if (live) tell('hand', 'It has let the bell down. Cut the fingers', 3); }
   else if (B.st === 'pinch') {
-    const P = B.pin, D = step5(B, [.68, .72, .78, .86, .86]); B.x += (H.x + 330 * B.side - B.x) * Math.min(1, dt * 2); B.y = HIGH - 20; B.a = 0; P.warn = Math.min(1, B.t / D); if (P.warn < .6) { P.to[0] += (H.x + H.vx * .16 - P.to[0]) * Math.min(1, dt * 9); P.to[1] += (cl(H.y + H.vy * .16, 170, 730) - P.to[1]) * Math.min(1, dt * 9); }
-    P.gap = B.t < D ? 1 - .25 * ease(P.warn) : Math.max(0, .75 * (1 - (B.t - D) / .09)); if (!P.shut && P.gap <= 0) { P.shut = 1; play('snuff'); play('catch'); S.shake(10); light.eat(...P.to, 220); if (Math.hypot(H.x - P.to[0], H.y - P.to[1]) < 78) hurt(...P.to); count('pinches'); tell('pinch', 'Cut those two fingers and it drops the bell', 3); }
-    if (B.t > D + 1.05) { B.pin = null; set(B, 'hover'); B.cool = step5(B, [.1, .15, .2, .3, .4]); }
+    const P = B.pin; if (!P.done && warnOf(B, P, .42, 'pinch', real)) { P.done = 1; B.t = 0; } B.x += (H.x + 330 * B.side - B.x) * Math.min(1, dt * 2); B.y = HIGH - 20; B.a = 0; if (!P.held) { P.to[0] += (H.x + H.vx * .05 - P.to[0]) * Math.min(1, dt * 9); P.to[1] += (cl(H.y + H.vy * .05, 170, 730) - P.to[1]) * Math.min(1, dt * 9); }
+    P.gap = !P.done ? 1 - .25 * ease(P.warn || 0) : Math.max(0, .75 * (1 - B.t / .09)); if (!P.shut && P.gap <= 0) { P.shut = 1; play('snuff'); play('catch'); S.shake(10); light.eat(...P.to, 220); if (Math.hypot(H.x - P.to[0], H.y - P.to[1]) < 78) hurt(...P.to); count('pinches'); tell('pinch', 'Cut those two fingers and it drops the bell', 3); }
+    if (P.done && B.t > 1.05) { B.pin = null; set(B, 'hover'); B.cool = step5(B, [.1, .15, .2, .3, .4]); }
   } else if (B.st === 'slip') { const u = cl(B.t / .3, 0, 1); B.y = lerp(B.y0, LOW, u * u); if (u >= 1) { play('clang'); S.shake(8); rest(B, .45); } }
   else if (B.st === 'free') { const u = cl(B.t / .5, 0, 1); B.up = ease(cl((B.t - .15) / 1.2, 0, 1)); B.y = B.y0 + (LOW + 46 - B.y0) * u * u; B.a = B.roll * (1.32 * ease(cl((B.t - .4) / .5, 0, 1)) + .10 * Math.sin(B.t * 2.6) * Math.min(1, B.t)); B.x = B.x1 + B.roll * 70 * Math.sin(Math.max(0, B.t - .5) * 1.3); if (B.t > .5 && !B.rang) { B.rang = 1; play('clang'); play('snuff'); S.shake(16); } }
 }
-function aim(B, k) { set(B, 'aim'); B.need = step5(B, [.68, .75, .83, .94, 1.05]) * k; B.warn = 0; B.to = S.H.x; if (k === 1) play('creak'); }
+function aim(B, k) { set(B, 'aim'); B.held = 0; B.quick = k; B.warn = 0; B.to = S.H.x; if (k === 1) play('creak'); }
 function rest(B, more) { set(B, 'rest'); B.stay = step5(B, [1.68, 1.6, 1.55, 1.4, 1.35]) + more; }
 
 // ---- cutting it ----
@@ -93,7 +97,7 @@ export function drawDawn(t) {
   if (S.finished && S.mode === 'title' && S.dawn && !S.nest) { const h = holeAt(), u = .6 + .4 * Math.sin(fx.t * 2.6); lampAt(h[0], h[1], 190, HERO, .35 * u); for (let i = 0; i < 28; i += 2) { const a = i / 28 * TAU + fx.t * .25, b = a + TAU / 28, r = 118 + 5 * u; streak([[h[0] + Math.cos(a) * r, h[1] + Math.sin(a) * r, 4, .95], [h[0] + Math.cos(b) * r, h[1] + Math.sin(b) * r, 4, .95]], HERO, 2.2); } }
   const B = Z.boss; if (!B) return; const g = grip(B), open = B.st === 'rest' && S.mode === 'boss', wd = B.st === 'aim' || B.st === 'swing' ? B.warn : 0, hot = .5 + .5 * Math.sin(t * 46), free = B.st === 'free';
   // where it will come down, and which way it will swing
-  if (B.st === 'aim') { const x = B.to, w = lerp(170, 106, ease(B.warn)); for (const s of [-1, 1]) for (const [k, c, gl] of [[13, DARK, 1], [5, FOE, 1.2 + 1.6 * B.warn]]) ribbon(x + s * w, 60, x + s * w, LOW, k, c, gl, .4, .015, .35 + .6 * B.warn); ring(x, LOW + 6, w, w * .26, B.warn); }
+  if (B.st === 'aim') { const x = B.to, w = lerp(180, 106, ease(Math.min(1, B.warn * 2))), on = B.held ? .75 + .25 * Math.sin(t * 40) : 0; for (const s of [-1, 1]) for (const [k, c, gl] of [[13, DARK, 1], [B.held ? 8 : 4, B.held ? HOT : FOE, B.held ? 2.2 + on : 1.1]]) ribbon(x + s * w, 60, x + s * w, LOW, k, c, gl, .4, .015, B.held ? 1 : .45); ring(x, LOW + 6, w, w * .26, B.held ? 1 : .2); if (B.held) for (const s of [-1, 1]) for (const y of [200, 350, 500]) for (const k of [0, 30]) { const q = x + s * (w + 34 + k + 26 * ((t * 2.2) % 1)); for (const v of [-26, 26]) streak([[q - s * 20, y + v, 1, .8], [q, y, 7, .9]], HOT, 1.9); } }
   if (B.st === 'swing') { const y = B.lane - 86, o = (t * 900) % 170; for (const s of [-1, 1]) for (const [k, c, gl] of [[12, DARK, 1], [4.5, FOE, 1.2 + 1.6 * wd]]) ribbon(view.cam - 900, y + s * 122, view.cam + 900, y + s * 122, k, c, gl, .4, .015, .3 + .6 * wd); for (let i = -5; i < 6; i++) { const x = view.cam + i * 170 + o * B.dir; for (const v of [-46, 46]) streak([[x - B.dir * 40, y + v, 1, wd * .7], [x, y, 8, wd * .9]], FOE, 1.8); } }
   if (B.pin) { const P = B.pin; if (!P.shut) ring(P.to[0], P.to[1], lerp(150, 78, ease(P.warn || 0)), 0, P.warn || 0); const f = pinchFig(P, t, .85); edge(f, P.shut ? GOLD : FOE, P.shut ? 2 : 1.2 + 1.3 * (P.warn || 0), .03); put(f, { lift: .03 }); lampAt(P.to[0], P.to[1] - 60, 190, P.shut ? [1, .8, .4] : [.6, .4, 1], .35); }
   lampAt(g[0], g[1], 210, open && B.lit ? [1, .8, .4] : [.5, .4, 1], .22 + B.hurt * .7); lampAt(B.x, B.y - 90, 210, [1, .7, .3], free ? .5 + .3 * hot : .2, .6);

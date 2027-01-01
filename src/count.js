@@ -1,7 +1,7 @@
 // Counts how a run goes, to make the game better. It does not know whose run it is: no name, nothing kept on your device,
 // nothing that links one visit to the next. privacy.html says the same in plain words, stats/ receives it.
 // The address of the receiver. Without one nothing is counted.
-export const WHERE = '';
+export const WHERE = 'https://cut-stats.github-a19.workers.dev';
 const HOME = 'flwe.nl', PLACES = ['lily', 'poppy', 'web', 'owl', 'dawn'], one = x => Math.round(x * 10) / 10;
 
 export function counter({ S, how, wanted, where = WHERE, now = () => performance.now() / 1000 }) {
